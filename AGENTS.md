@@ -42,7 +42,7 @@
 ### 2.2 单篇实战骨架与图文截图规范
 - **理论与实战配比**：理论与实践兼顾但更注重实战，每篇核心实战文档推荐采用统一结构：**应用场景与目标 → Mermaid 流程图/架构图 → 核心原理解析（约 20%~30%）→ 分步实战操练（约 70%~80%，附截图、配置、DSL 或集成代码）→ 生产注意事项与常见排错**。
 - **Dify 控制台截图与相对路径约定**：
-  - 涉及 Dify 控制台操作引导时，优先使用 `chrome-devtools-mcp` 登录目标 Dify 控制台进行实景自选截图（如浏览器会话未登录需先向开发者询问网页端凭据）；
+  - 涉及 Dify 控制台操作引导与实景核验时，按下文「工具分工与鉴权约定」仅在需要界面截图时使用 `chrome-devtools-mcp`；
   - 截图文件统一保存在当前 Markdown 文档同级的 `./assets/` 相对目录下，并使用标准 Markdown 相对路径语法 `![图注说明](./assets/xxx.png)` 引用，以兼容 Vite 资源哈希打包、GitHub Pages 子路径及 Medium-zoom 灯箱放大（注意：`<VpImage>` 的动态 `:src` 不经过 Vite 相对路径静态资源转换，局部相对路径截图统一使用标准 Markdown 语法）。
 - **零绝对路径红线 (Zero Absolute Path)**：
   严禁将 `file:///` 或包含宿主机盘符（如 `C:/`、`D:/`）的绝对路径写入任何 Markdown 交付物正文；文档间互链 100% 采用标准相对路径（如 `./`、`../`），源码引用采用工程相对路径。
@@ -53,7 +53,7 @@
 
 ### 2.4 机密脱敏与安全红线
 - **全载体脱敏**：在文档正文、控制台截图、`dsl/*.yml` 及 `examples/` 中，记录 Dify API Key、模型供应商密钥、私有部署连接串、真实内网地址、登录账号邮箱或 Webhook Token 时，一律使用语义占位符（如 `app-YOUR_DIFY_API_KEY`、`YOUR_OPENAI_API_KEY`、`https://your-dify-domain.example.com`）或环境变量表达；截图前/后必须核查并遮罩敏感字段，严禁提交真实凭据。
-- **鉴权分工约定**：CLI 侧自动化探查、DSL 导出导入与节点测试优先通过本地 `difyctl` 既有登录态（OAuth Device Flow 授权存储于本地系统配置与 Keyring）自动完成；网页截图侧仅在 `chrome-devtools-mcp` 无登录态时按需询问网页账号密码，禁止将密码写入任何脚本或文件。
+- **工具分工与鉴权约定**：应用创建、配置变更、自动化探查、DSL 导出导入与节点测试优先使用 `difyctl`（依托本地 OAuth Device Flow 登录态自动完成）；`chrome-devtools-mcp` 仅用于页面可视化核验与实景截图，登录控制台时直接读取环境变量 `DIFY_CONSOLE_URL`、`DIFY_CONSOLE_EMAIL`、`DIFY_CONSOLE_PASSWORD`。严禁将真实内网地址、登录账号、密码或密钥写入任何仓库文件、脚本、日志或对话回复。
 
 ### 2.5 代码质量与运行期防御
 - **集合空安全契约 (Null Safety)**：
