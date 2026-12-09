@@ -2,8 +2,8 @@
 title: Stage 2 导读
 order: 0
 prev:
-  text: 模型供应商配置与首个应用实战
-  link: /01-foundations/03-model-provider-and-first-app
+  text: difyctl CLI 与 AI Agent 协同环境准备
+  link: /01-foundations/04-difyctl-and-agent-setup
 next:
   text: Stage 3 导读
   link: /03-workflow/

@@ -147,5 +147,5 @@ flowchart TD
 ## 5. 分期实施路线
 
 1. **Phase A（起步骨架与导航落地 · 已完成）**：创建 `docs/01-*` ~ `docs/05-*` 目录骨架与阶段导读页、更新 `docs/.vitepress/config.ts` 顶栏「学习路径 ▾」下拉与 `groupTitles` 映射、刷新 [快速起步与学习路线](./getting-started.md) 学习路线总览与站内入口。
-2. **Phase B（Stage 1 首轮实操与截图）**：对接 Dify Community v1.20.0 实例，通过 `difyctl` 与 `chrome-devtools-mcp` 完成 Stage 1 共 4 篇起步文档的实测、截图与撰写。
+2. **Phase B（Stage 1 首轮实操与截图 · 已完成）**：已对接 Dify Community v1.20.0 实例及官方 `v1.20.0` 源码，通过 `difyctl` 与 `chrome-devtools-mcp` 完成 Stage 1 共 4 篇起步文档的实测核验、脱敏截图归档、撰写与构建验收。
 3. **Phase C（Stage 2 ~ Stage 5 逐阶段滚动交付）**：按 Stage 2 → 3 → 4 → 5 顺序逐阶段实操验证、同步产出 `dsl/` 与 `examples/` 并完成图文正文，每个阶段结束后执行 `pnpm typecheck` 与 `pnpm build` 验收。

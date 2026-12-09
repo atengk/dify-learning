@@ -5,8 +5,8 @@ prev:
   text: Docker Compose 私有化部署与配置详解
   link: /01-foundations/02-docker-compose-deployment
 next:
-  text: Stage 2 导读
-  link: /02-prompt-and-rag/
+  text: difyctl CLI 与 AI Agent 协同环境准备
+  link: /01-foundations/04-difyctl-and-agent-setup
 ---
 
 # 模型供应商配置与首个应用实战
@@ -246,4 +246,4 @@ difyctl run console_app chat --input @chat-input.json --json
 
 ---
 
-> 下一篇我们将进入 [Stage 2 导读](../02-prompt-and-rag/index.md) —— 或随 Phase B 末篇更新进入第 4 篇《`difyctl` CLI 与 AI Agent 协同环境准备》，系统打通控制面只读巡检与 Agent 协同底座。
+> 下一篇我们将进入 [difyctl CLI 与 AI Agent 协同环境准备](./04-difyctl-and-agent-setup.md)，系统打通控制面只读巡检与 AI Agent 安全协同底座。
