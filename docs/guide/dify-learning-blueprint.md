@@ -1,0 +1,148 @@
+---
+title: 架构与五阶段课程规划蓝图
+order: 2
+---
+
+# Dify Learning 架构与五阶段课程规划蓝图
+
+> [!NOTE]
+> 本文档沉淀了本项目通过多轮架构对齐后敲定的完整工程规划与课程设计蓝图，对应仓库级规范已同步固化至根目录 `AGENTS.md`、`CONTEXT.md` 及 `docs/adr/` 决策记录（`0001` ~ `0003`）。
+
+---
+
+## 1. 基线与核心约束总览
+
+| 维度 | 敲定方案 |
+| :--- | :--- |
+| **目标平台基线** | **Dify Community v1.20.0**（Docker Compose 自部署为主线，辅以 Dify Cloud 差异对照） |
+| **工具链协同** | `difyctl` v1.20.0（本地 OAuth 登录态自动获取控制面操作）+ `chrome-devtools-mcp`（Web 控制台自选截图） |
+| **知识库组织形态** | 按由简到难划分为 **5 大阶段专题目录** + 顶栏「学习路径 ▾」下拉导航 + 跨阶段 `prev`/`next` 串联；`docs/blog/` 专用于随笔与版本复盘 |
+| **同构工程形态** | 三元同构：`docs/`（教程文档）+ `dsl/`（脱敏可导入 YAML）+ `examples/`（独立依赖隔离的 Python / TypeScript 实战工程） |
+| **生产级聚焦** | 应用生产化（Langfuse 可观测、数据集评测、流控降级、脱敏）+ 平台生产运维（Docker Compose 加固、Qdrant / pgvector 调优、备份升级） |
+| **内容质量铁律** | **先验证后入库**（严禁未实测/未核验内容写入文档）；单篇 20%~30% 理论 + 70%~80% 实战；Mermaid 流程图 + `./assets/` 相对路径截图 + 全载体脱敏 |
+
+---
+
+## 2. 仓库物理目录拓扑规划
+
+```text
+dify-learning/
+├── docs/
+│   ├── .vitepress/                       # 主题基建与配置（顶栏“学习路径 ▾”下拉、groupTitles 映射）
+│   ├── adr/                              # 架构决策记录（0001 ~ 0003 已沉淀）
+│   ├── agents/                           # Agent 协同与工单分流规范
+│   ├── blog/                             # 学习随笔（踩坑复盘、1.20.0 特性速评、选型对比）
+│   ├── components/                       # VitePress Zenith 交互短代码参考手册
+│   ├── guide/                            # 全局学习路线总览与规划蓝图
+│   ├── 01-foundations/                   # Stage 1：基础认知、部署与环境准备（含 ./assets/）
+│   ├── 02-prompt-and-rag/                # Stage 2：Prompt 工程与 RAG / Knowledge Pipeline（重点加深）
+│   ├── 03-workflow/                      # Stage 3：Workflow / Chatflow 编排与调试（重点加深）
+│   ├── 04-agent-and-tools/               # Stage 4：Agent、插件开发与 MCP 集成（重点加深）
+│   └── 05-production-and-projects/       # Stage 5：生产工程化、平台运维与端到端项目实战（重点加深）
+├── dsl/                                  # 已脱敏可导入 Dify DSL 归档（按阶段/项目编号组织）
+│   ├── 02-rag/
+│   ├── 03-workflow/
+│   ├── 04-agent/
+│   └── 05-projects/
+├── examples/                             # 依赖隔离的可运行集成子工程（不污染根目录 package.json）
+│   ├── python-service-api/               # Python (FastAPI) Service API / Webhook / 自定义工具示例
+│   ├── python-mcp-server/                # Python 自定义 MCP Server 实战示例
+│   ├── ts-chatflow-web/                  # TypeScript 流式 SSE 对话集成示例
+│   └── project-kb-support/               # 综合项目级配套服务代码
+├── CONTEXT.md                            # 领域模型与统一词汇表
+└── AGENTS.md                             # 项目级开发、验证与脱敏规则
+```
+
+---
+
+## 3. 五阶段渐进式课程大纲（由简到难）
+
+```mermaid
+flowchart LR
+  S1["Stage 1<br/>基础认知与部署<br/>(4 篇·快速打通)"] --> S2["Stage 2<br/>Prompt 与 RAG 管线<br/>(5 篇·重点深化)"]
+  S2 --> S3["Stage 3<br/>Workflow / Chatflow<br/>(6 篇·重点深化)"]
+  S3 --> S4["Stage 4<br/>Agent 与工具生态<br/>(5 篇·重点深化)"]
+  S4 --> S5["Stage 5<br/>生产运维与项目实战<br/>(7 篇·重头闭环)"]
+```
+
+### Stage 1：`01-foundations/` — 基础认知、部署与环境打通（精炼入门，4 篇）
+
+| 序号 | 拟定章节 | 核心理论与实战重点 | 截图 / 实测验证点 |
+| :--- | :--- | :--- | :--- |
+| `01` | Dify 1.20.0 核心架构与能力全景 | 应用类型矩阵（Chatbot / Agent / Chatflow / Workflow）、组件分层（Web/API/Worker/Sandbox/向量库） | Mermaid 架构图 + 控制台工作区首页截图 |
+| `02` | Docker Compose 私有化部署与配置详解 | 服务拓扑解析、`.env` 核心变量、模型/沙箱网络连通与健康检查 | 基于真实 Compose 文件字段核验与容器状态验证 |
+| `03` | 模型供应商配置与首个应用实战 | 接入 LLM / Embedding / Rerank 模型、创建首个基础对话应用并调试预览 | `difyctl get model` 核验 + 模型配置与对话调试截图 |
+| `04` | `difyctl` CLI 与 AI Agent 协同环境准备 | 安装验证、OAuth Device Flow 授权原理、`use workspace` 与只读探查（`get` / `describe`），建立“控制台 + CLI + Agent”实验底座 | 实测 `difyctl version`、`describe workspace`、`get console_app` 输出 |
+
+---
+
+### Stage 2：`02-prompt-and-rag/` — 提示词工程与 RAG 知识库深度实战（重点深化，5 篇）
+
+| 序号 | 拟定章节 | 核心理论与实战重点 | 截图 / 实测验证点 |
+| :--- | :--- | :--- | :--- |
+| `01` | 结构化 Prompt 工程与上下文变量设计 | 系统提示词结构化模板、变量注入、开场白、对话前提示与引用归属配置 | 提示词编排面板截图 + 实测对比输出 |
+| `02` | 知识库索引模式与文档分段清洗实战 | 高质量索引 vs 经济索引、通用分段 vs 父子分段、清洗规则与文档格式预处理 | 知识库分段预览截图 + 召回块对照 |
+| `03` | Dify 1.x Knowledge Pipeline 知识管线实战 | 可编排知识处理管道原理、自定义文档解析流、多数据源同步管线构建 | 实测 Knowledge Pipeline 画布截图与 `difyctl` 知识库查询 |
+| `04` | 混合检索、Rerank 重排与元数据过滤 | 向量检索 + 全文检索权重调优、Top-K / Score 阈值调参、Metadata 精确过滤策略 | 控制台召回测试（Retrieval Testing）对比截图 |
+| `05` | 多知识库路由与 RAG 效果评估调优 | 问题重写（Query Rewrite）、多知识库联合召回策略与常见低召回排错清单 | 实测命中率对比记录与脱敏案例归档 |
+
+---
+
+### Stage 3：`03-workflow/` — Workflow 与 Chatflow 复杂编排与调试（重点深化，6 篇）
+
+| 序号 | 拟定章节 | 核心理论与实战重点 | 截图 / 实测验证点 |
+| :--- | :--- | :--- | :--- |
+| `01` | Workflow 与 Chatflow 选型及变量生命周期 | 有状态 vs 无状态选型、Sys 系统变量、环境变量、会话变量与节点输出引用规则 | 画布变量面板截图 + 变量流转流程图 |
+| `02` | 核心逻辑节点实战：LLM、问题分类与模板转换 | 结构化输出（Structured Output）、意图路由（Question Classifier）、Jinja2 模板拼装 | 实测工作流运行追踪截图 + 导出示例 DSL |
+| `03` | 条件分支（IF/ELSE）、变量聚合与异常分支容错 | 多分支汇聚、变量聚合器（Variable Assigner/Aggregator）、节点重试与 Fail Branch 降级 | 异常注入实测截图 + 容错分支拓扑图 |
+| `04` | 循环（Loop）与迭代（Iteration）并发控制 | 大列表批处理、并发度与超时边界、退出条件设计及批处理常见内存/限流坑点 | 实测迭代运行日志截图 + 对应 `dsl/03-workflow/` 归档 |
+| `05` | Code 代码节点与 HTTP Request 外部接口联动 | Python/JS 沙箱限制、数据清洗脚本、HTTP 鉴权请求头与外部 API 响应解析 | Sandbox 实测运行输出 + 外部 Mock/API 联调验证 |
+| `06` | `difyctl` 单节点调试、草稿测试与 DSL 版本管理 | 利用 `difyctl test node`、`run console_app` 与 `import`/`export` 实现 AI 辅助建流与回归调试 | 实测 CLI 调试命令输出与 DSL 校验闭环 |
+
+---
+
+### Stage 4：`04-agent-and-tools/` — Agent 智能体、插件生态与 MCP 集成（重点深化，5 篇）
+
+| 序号 | 拟定章节 | 核心理论与实战重点 | 截图 / 实测验证点 |
+| :--- | :--- | :--- | :--- |
+| `01` | Agent 推理策略深度拆解（Function Calling vs ReAct） | 思考-行动-观察循环机制、最大迭代次数控制、模型工具调用稳定性调优 | Agent 推理步骤追踪（Thought/Action）实景截图 |
+| `02` | 内置工具与自定义 OpenAPI（Swagger）工具实战 | OpenAPI Schema 规范写法、API Key / Header 鉴权配置、将业务后端接口封装为 Agent 工具 | 联调 `examples/python-service-api/` 并截取工具测试结果 |
+| `03` | Dify 1.x 插件生态架构与凭证治理 | Marketplace 插件安装、凭证校验机制（`difyctl` 与控制台双路径）、常见插件依赖缺失排查 | `difyctl get plugin` / `check console_app dependency` 实测 |
+| `04` | MCP（Model Context Protocol）服务端与工具集成 | MCP 协议在 Dify 1.20.0 中的接入机制、连接外部 MCP Server 及自研 Python MCP 工具落地 | 实跑 `examples/python-mcp-server/` 并在控制台完成工具调用截图 |
+| `05` | Workflow 发布为工具与多 Agent 协作模式 | 将复杂 Workflow 封装为复用 Tool、Supervisor/子任务分发模式与上下文边界控制 | 端到端多工具协作 DSL 导出与追踪验证 |
+
+---
+
+### Stage 5：`05-production-and-projects/` — 生产工程化、平台运维与项目级实战（重头闭环，7 篇）
+
+| 序号 | 拟定章节 | 核心理论与实战重点 | 截图 / 实测验证点 |
+| :--- | :--- | :--- | :--- |
+| `01` | Service API 与流式 SSE 后端集成实战 | `/chat-messages` 与 `/workflows/run` 契约、SSE 流式事件解析、会话持久化与鉴权代理层设计 | 实跑 `examples/ts-chatflow-web/` 与 `examples/python-service-api/` |
+| `02` | 应用可观测性、Langfuse 链路追踪与数据集评测 | Dify 内置标注日志、对接 Langfuse 观测 Token 成本与延时、构建回归评测集 | Langfuse / Dify 日志面板实测与指标核验 |
+| `03` | 平台生产运维：高可用加固与 Qdrant / pgvector 调优 | Docker Compose 生产化改造（外部 PG/Redis/Nginx TLS）、Sandbox 隔离、Qdrant 与 pgvector 参数调优 | 核验真实配置参数与压测/健康检查流程 |
+| `04` | Dify 版本升级、数据备份恢复与 `difyctl` CI/CD 迁移 | 数据库与存储卷冷/热备份策略、1.x 平滑升级 Checklist、跨环境 `difyctl` DSL 迁移与 Workspace Skill 治理 | 实测 `difyctl` 导入/导出与 `skill` 版本回滚命令 |
+| `05` | 【项目实战一】企业私有知识库智能客服系统 | Chatflow + 混合检索 + Rerank + 敏感词护栏 + 人工转接回调 + 鉴权 BFF 网关 | 完整 `dsl/05-projects/` + `examples/project-kb-support/` + 实景截图 |
+| `06` | 【项目实战二】自动化长文档解析与结构化提取流水线 | Workflow 并发迭代 + 分段摘要聚合 + Fail Branch 容错 + Webhook 异步回调业务系统 | 完整 DSL + Python 回调接收端实跑验证 |
+| `07` | 【项目实战三】企业内部业务助手智能体（OpenAPI + MCP） | Agent 调度企业内部只读/受控写操作 API 与 MCP 服务 + 操作确认护栏与审计日志 | 完整 DSL + MCP Server 实跑 + 全链路追踪截图 |
+
+---
+
+## 4. 质量门禁与执行工作流（实施期标准作业程序）
+
+```mermaid
+flowchart TD
+  A["1. 确定目标章节"] --> B["2. 实操验证<br/>(difyctl / Docker / examples 实跑)"]
+  B --> C{"3. 结果是否真实可复现?"}
+  C -- 否 --> B
+  C -- 是 --> D["4. chrome-devtools-mcp 控制台自选截图<br/>保存至 ./assets/ 并脱敏检查"]
+  D --> E["5. 按 20~30% 理论 + 70~80% 实战撰写 Markdown<br/>同步归档 dsl/ 与 examples/"]
+  E --> F["6. 运行 pnpm typecheck 与 pnpm build 验证零报错"]
+```
+
+---
+
+## 5. 分期实施路线
+
+1. **Phase A（起步骨架与导航落地）**：创建 `docs/01-*` ~ `docs/05-*` 目录骨架、更新 `docs/.vitepress/config.ts` 顶栏「学习路径 ▾」下拉与 `groupTitles` 映射、刷新 [快速起步与学习路线](./getting-started.md) 学习路线总览。
+2. **Phase B（Stage 1 首轮实操与截图）**：对接 Dify Community v1.20.0 实例，通过 `difyctl` 与 `chrome-devtools-mcp` 完成 Stage 1 共 4 篇起步文档的实测、截图与撰写。
+3. **Phase C（Stage 2 ~ Stage 5 逐阶段滚动交付）**：按 Stage 2 → 3 → 4 → 5 顺序逐阶段实操验证、同步产出 `dsl/` 与 `examples/` 并完成图文正文，每个阶段结束后执行 `pnpm typecheck` 与 `pnpm build` 验收。

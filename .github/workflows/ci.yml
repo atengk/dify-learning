@@ -1,0 +1,111 @@
+# ==============================================================================
+# 工作流：CI (持续集成质量门禁)
+# 适用场景：PR 合并门禁守卫、提交规范校验、Shell 脚本静态自检与全站构建类型检查
+# 触发条件：
+#   - push: 主干分支 (main) 与特性分支 (feat*) 代码推送
+#   - pull_request: 针对主干分支的 PR 创建、编辑、代码同步与重新开启
+#   - workflow_dispatch: 手动调试触发
+# 核心特性：
+#   - Conventional Commits PR 标题语义化规范静态门禁 (action-semantic-pull-request@v6)
+#   - 工程内置自动化脚本 (scripts/*.sh) 与 Git 客户端钩子 (.githooks/*) 语法与 ShellCheck 扫描
+#   - pnpm 依赖确定性冻结还原与严格 TypeScript 类型诊断 (pnpm typecheck)
+#   - 生产级全站静态站点编译与 SSR 渲染完整性校验 (pnpm build)
+# 部署模版资产指引：
+#   - 部署流水线请参阅 deploy.yml 或参考模版库: .github/workflow-templates/deployments/
+# ==============================================================================
+
+name: CI (持续集成质量门禁)
+
+on:
+  push:
+    branches:
+      - main
+      - 'feat*'
+  pull_request:
+    branches:
+      - main
+    types:
+      - opened
+      - edited
+      - synchronize
+      - reopened
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  # ----------------------------------------------------------------------------
+  # Job 1: PR 标题规范校验 (仅在 PR 触发时执行)
+  # ----------------------------------------------------------------------------
+  validate-pr-title:
+    name: 校验 PR 标题规范
+    runs-on: ubuntu-latest
+    if: github.event_name == 'pull_request'
+    permissions:
+      pull-requests: read
+    steps:
+      - name: 校验 PR 标题符合 Conventional Commits
+        uses: amannn/action-semantic-pull-request@v6
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        with:
+          types: |
+            feat
+            fix
+            docs
+            style
+            refactor
+            perf
+            test
+            build
+            ci
+            chore
+            revert
+
+  # ----------------------------------------------------------------------------
+  # Job 2: 静态代码分析、脚本语法检测、严格类型检查与全站生产构建
+  # ----------------------------------------------------------------------------
+  lint-and-build:
+    name: 类型检查、脚本语法与构建验证
+    runs-on: ubuntu-latest
+    steps:
+      - name: 检出源码
+        uses: actions/checkout@v7
+
+      - name: 静态校验工程脚本与 Git 钩子语法与规范 (Bash Syntax & ShellCheck)
+        run: |
+          if ls scripts/*.sh >/dev/null 2>&1; then
+            bash -n scripts/*.sh
+            shellcheck --severity=warning scripts/*.sh
+          fi
+          if [ -d .githooks ]; then
+            # 过滤仅对包含 Shell Shebang 的实际钩子脚本执行静态校验（自动跳过文档与占位文件）
+            HOOK_FILES=$(grep -l '^#!' .githooks/* 2>/dev/null || true)
+            if [ -n "$HOOK_FILES" ]; then
+              echo "$HOOK_FILES" | xargs -r bash -n
+              echo "$HOOK_FILES" | xargs -r shellcheck --severity=warning
+            fi
+          fi
+
+      - name: 设置 pnpm
+        uses: pnpm/action-setup@v6
+
+      - name: 设置 Node.js 环境 (20.x)
+        uses: actions/setup-node@v6
+        with:
+          node-version: 20
+          cache: 'pnpm'
+
+      - name: 确定性安装锁定依赖
+        run: pnpm install --frozen-lockfile
+
+      - name: 严格 TypeScript 类型检查
+        run: pnpm run typecheck
+
+      - name: 生产级静态站点编译构建
+        run: pnpm run build
