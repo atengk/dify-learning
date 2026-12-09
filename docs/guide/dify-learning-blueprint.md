@@ -1,6 +1,9 @@
 ---
 title: 架构与五阶段课程规划蓝图
 order: 2
+next:
+  text: Stage 1 导读
+  link: /01-foundations/
 ---
 
 # Dify Learning 架构与五阶段课程规划蓝图

@@ -41,6 +41,21 @@ const zenithConfig = {
 }
 
 /**
+ * 五阶段渐进式课程专题映射表（统一派生顶栏下拉、路由高亮正则与侧边栏分组标题）
+ */
+const curriculumStages = [
+  { dir: '01-foundations', title: 'Stage 1 · 基础认知与部署' },
+  { dir: '02-prompt-and-rag', title: 'Stage 2 · Prompt 与 RAG 管线' },
+  { dir: '03-workflow', title: 'Stage 3 · Workflow 与 Chatflow 编排' },
+  { dir: '04-agent-and-tools', title: 'Stage 4 · Agent 与工具生态' },
+  { dir: '05-production-and-projects', title: 'Stage 5 · 生产运维与项目实战' },
+] as const
+
+const curriculumStageActiveMatch = `^/(${curriculumStages.map((s) => s.dir).join('|')})/`
+const curriculumStageNavItems = curriculumStages.map((s) => ({ text: s.title, link: `/${s.dir}/` }))
+const curriculumStageGroupTitles = Object.fromEntries(curriculumStages.map((s) => [s.dir, s.title]))
+
+/**
  * 多版本下拉导航项定义（中文）
  */
 const versionNavItemZh = {
@@ -459,6 +474,23 @@ export default withPwa(defineConfig({
         nav: [
           { text: '首页', link: '/' },
           { text: '学习指南', link: '/guide/getting-started' },
+          {
+            text: '学习路径',
+            activeMatch: curriculumStageActiveMatch,
+            items: [
+              {
+                text: '总体规划',
+                items: [
+                  { text: '快速起步与学习路线', link: '/guide/getting-started#_1-dify-学习路线全景' },
+                  { text: '课程规划蓝图', link: '/guide/dify-learning-blueprint' },
+                ],
+              },
+              {
+                text: '五阶段专题',
+                items: curriculumStageNavItems,
+              },
+            ],
+          },
           { text: '组件参考', link: '/components/overview' },
           ...(zenithConfig.blog ? [{ text: '学习随笔', link: '/blog/' }] : []),
           ...(zenithConfig.versionSwitcher ? [versionNavItemZh] : []),
@@ -469,6 +501,7 @@ export default withPwa(defineConfig({
             groupTitles: {
               guide: 'Dify 学习指南',
               components: '交互短代码组件库',
+              ...curriculumStageGroupTitles,
             },
           }),
         },
