@@ -20,22 +20,34 @@ hero:
       link: /components/overview
 
 features:
-  - icon: 🧠
-    title: Dify 核心原理与架构拆解
-    details: 深入剖析 Dify 的前后端分层、模型运行时抽象、变量传递机制与私有化部署方案。
-  - icon: 🔀
-    title: Workflow 与 Chatflow 编排实战
-    details: 覆盖条件分支、循环迭代、代码节点、HTTP 请求与变量聚合等复杂业务流设计与 DSL 版本管理。
+  - icon: 🧱
+    title: Stage 1 · 基础认知与部署
+    details: 厘清 Dify 1.20.0 应用矩阵与服务拓扑，完成 Docker Compose 私有化部署、模型接入与 difyctl 环境准备。
+    link: /01-foundations/
+    linkText: 进入 Stage 1 导读
   - icon: 📚
-    title: RAG 知识库与检索调优
-    details: 梳理文档分段策略、混合检索（向量 + 全文）、Rerank 重排与元数据过滤的工程最佳实践。
+    title: Stage 2 · Prompt 与 RAG 管线
+    details: 深入结构化提示词工程、索引与父子分段清洗、Knowledge Pipeline 管线、混合检索与 Rerank 重排调优。
+    link: /02-prompt-and-rag/
+    linkText: 进入 Stage 2 导读
+  - icon: 🔀
+    title: Stage 3 · Workflow 与 Chatflow 编排
+    details: 掌握变量生命周期、结构化输出、条件分支与异常容错、循环并发控制、Sandbox 代码节点及 difyctl 调试。
+    link: /03-workflow/
+    linkText: 进入 Stage 3 导读
   - icon: 🤖
-    title: Agent 智能体与工具生态
-    details: 探索 Function Calling、ReAct 推理模式、自定义 OpenAPI / MCP 工具集成与多 Agent 协作范式。
-  - icon: 🎯
-    title: 沉浸专注阅读与离线检索
-    details: 基于 VitePress Zenith 底座，提供 Alt+Z 沉浸阅读、Ctrl+K 全局命令中心、中文分词离线检索与主题调色盘。
+    title: Stage 4 · Agent 与工具生态
+    details: 拆解 Function Calling 与 ReAct 推理循环，打通自定义 OpenAPI 工具、Dify 1.x 插件治理与 MCP 协议集成。
+    link: /04-agent-and-tools/
+    linkText: 进入 Stage 4 导读
   - icon: 🚀
-    title: 工程化交付与多维部署
-    details: 内置 CI 质量门禁、GitHub Pages 自动发布、多架构轻量 Docker 镜像与 Git 提交守卫钩子。
+    title: Stage 5 · 生产运维与项目实战
+    details: 贯通 Service API 流式集成、Langfuse 可观测评测、向量库与容器加固调优，交付三大企业级项目实战。
+    link: /05-production-and-projects/
+    linkText: 进入 Stage 5 导读
+  - icon: 🎯
+    title: 沉浸阅读底座与工程交付
+    details: 基于 VitePress Zenith 提供 Alt+Z 专注阅读、Ctrl+K 全局命令中心、中文分词离线检索及 CI/Docker 自动交付。
+    link: /guide/getting-started
+    linkText: 查看快速起步
 ---

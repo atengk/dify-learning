@@ -15,10 +15,10 @@ order: 1
 
 ```mermaid
 flowchart LR
-  A["1. 基础与部署<br/>Docker Compose / 模型接入"] --> B["2. 提示词与 RAG<br/>分段清洗 / 混合检索 / Rerank"]
-  B --> C["3. Workflow / Chatflow<br/>分支 / 迭代 / 代码 / HTTP 节点"]
-  C --> D["4. Agent 与工具生态<br/>OpenAPI / MCP / 多步推理"]
-  D --> E["5. 工程化与 LLMOps<br/>API 集成 / 可观测性 / DSL 管控"]
+  A["1. 基础认知与部署<br/>Docker Compose / 模型 / difyctl"] --> B["2. Prompt 与 RAG 管线<br/>分段清洗 / Knowledge Pipeline / Rerank"]
+  B --> C["3. Workflow / Chatflow<br/>分支 / 并发迭代 / 代码与 HTTP"]
+  C --> D["4. Agent 与工具生态<br/>OpenAPI / 插件 / MCP 集成"]
+  D --> E["5. 生产运维与项目实战<br/>API 集成 / Langfuse / 高可用"]
 ```
 
 ---
@@ -27,32 +27,52 @@ flowchart LR
 
 <VpCardGrid :cols="2">
   <VpCard
-    title="环境部署与模型治理"
-    desc="记录 Dify 本地与生产环境 Docker Compose 部署、模型供应商接入与环境变量调优。"
+    title="Stage 1 · 基础认知与部署"
+    desc="覆盖 Dify 1.20.0 架构全景、Docker Compose 私有化部署、模型接入与 difyctl 实验底座搭建。"
     icon="i-lucide-server"
-    badge="阶段一"
+    badge="Stage 1"
     badgeType="info"
+    link="../01-foundations/"
   />
   <VpCard
-    title="RAG 知识库调优"
-    desc="深入理解索引模式、父子分段、混合检索权重与 Rerank 重排对召回准确率的影响。"
+    title="Stage 2 · Prompt 与 RAG 管线"
+    desc="深入提示词工程、索引与父子分段清洗、Knowledge Pipeline 管线、混合检索权重与 Rerank 调优。"
     icon="i-lucide-database"
-    badge="阶段二"
+    badge="Stage 2"
     badgeType="tip"
+    link="../02-prompt-and-rag/"
   />
   <VpCard
-    title="Workflow 复杂流编排"
-    desc="拆解真实业务工作流（文本提取、并发迭代、异常处理与 DSL 导出复用）。"
+    title="Stage 3 · Workflow 与 Chatflow 编排"
+    desc="拆解变量生命周期、逻辑与异常分支、循环并发控制、代码/HTTP 联动及 difyctl 单节点调试。"
     icon="i-lucide-git-branch"
-    badge="阶段三"
+    badge="Stage 3"
     badgeType="purple"
+    link="../03-workflow/"
   />
   <VpCard
-    title="Agent 与外部 API 集成"
-    desc="打通业务后端 API、自定义工具与 MCP Server，构建可落地的企业级智能体应用。"
+    title="Stage 4 · Agent 与工具生态"
+    desc="打通 Function Calling / ReAct 推理调优、OpenAPI 工具、1.x 插件凭证治理、MCP 服务与多 Agent 协作。"
     icon="i-lucide-bot"
-    badge="阶段四"
-    badgeType="success"
+    badge="Stage 4"
+    badgeType="info"
+    link="../04-agent-and-tools/"
+  />
+  <VpCard
+    title="Stage 5 · 生产运维与项目实战"
+    desc="覆盖 SSE 流式集成、Langfuse 可观测评测、向量库与集群调优、CI/CD 迁移及三大企业级项目闭环。"
+    icon="i-lucide-rocket"
+    badge="Stage 5"
+    badgeType="warning"
+    link="../05-production-and-projects/"
+  />
+  <VpCard
+    title="架构与五阶段课程规划蓝图"
+    desc="查阅完整 27 篇章节大纲、三元同构制品规划、先验证后入库作业规范与分期实施路线。"
+    icon="i-lucide-book-open"
+    badge="课程蓝图"
+    badgeType="tip"
+    link="./dify-learning-blueprint.md"
   />
 </VpCardGrid>
 

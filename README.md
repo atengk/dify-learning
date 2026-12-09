@@ -85,7 +85,12 @@ dify-learning/
 │   ├── agents/               # 领域模型与工单协同规范
 │   ├── blog/                 # 学习随笔与实践专栏
 │   ├── components/           # 内置交互短代码组件参考手册
-│   ├── guide/                # Dify 学习指南与专题文档
+│   ├── guide/                # Dify 学习指南与课程规划蓝图
+│   ├── 01-foundations/       # Stage 1 · 基础认知与部署（阶段导读及实测教程）
+│   ├── 02-prompt-and-rag/    # Stage 2 · Prompt 与 RAG 管线（阶段导读及实测教程）
+│   ├── 03-workflow/          # Stage 3 · Workflow 与 Chatflow 编排（阶段导读及实测教程）
+│   ├── 04-agent-and-tools/   # Stage 4 · Agent 与工具生态（阶段导读及实测教程）
+│   ├── 05-production-and-projects/ # Stage 5 · 生产运维与项目实战（阶段导读及综合项目）
 │   ├── public/               # 静态公共资源（Logo、主题示例图等）
 │   └── index.md              # 站点落地首页
 ├── scripts/                  # 规范提交 (commit.sh) 与发版防呆脚本 (release.sh)
@@ -94,6 +99,8 @@ dify-learning/
 ├── AGENTS.md                 # 仓库级开发与 AI 协同规范
 └── package.json
 ```
+
+> 配套的脱敏应用编排定义（`dsl/`）与依赖隔离示例子工程（`examples/`）遵循 [ADR-0003](./docs/adr/0003-co-located-dsl-and-isolated-examples.md) 按需延迟创建原则，将随后续阶段真实环境实测交付同步演进落地。
 
 ---
 
