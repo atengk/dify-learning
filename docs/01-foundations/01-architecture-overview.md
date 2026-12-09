@@ -5,8 +5,8 @@ prev:
   text: Stage 1 导读
   link: /01-foundations/
 next:
-  text: Stage 2 导读
-  link: /02-prompt-and-rag/
+  text: Docker Compose 私有化部署与配置详解
+  link: /01-foundations/02-docker-compose-deployment
 ---
 
 # Dify 1.20.0 核心架构与能力全景
@@ -242,4 +242,4 @@ flowchart TD
 
 ---
 
-> 下一篇我们将进入 [Stage 2 导读](../02-prompt-and-rag/index.md) —— 或随 Phase B 后续章节更新直接衔接第 2 篇《Docker Compose 私有化部署与配置详解》，深入拆解官方 `v1.20.0` 编排文件与核心环境变量。
+> 下一篇我们将进入 [Docker Compose 私有化部署与配置详解](./02-docker-compose-deployment.md)，深入拆解官方 `v1.20.0` 编排文件、`docker/envs/` 分层配置与核心环境变量。

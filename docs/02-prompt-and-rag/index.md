@@ -2,8 +2,8 @@
 title: Stage 2 导读
 order: 0
 prev:
-  text: Dify 1.20.0 核心架构与能力全景
-  link: /01-foundations/01-architecture-overview
+  text: Docker Compose 私有化部署与配置详解
+  link: /01-foundations/02-docker-compose-deployment
 next:
   text: Stage 3 导读
   link: /03-workflow/

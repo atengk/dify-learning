@@ -31,7 +31,7 @@ next:
 | 序号 | 拟定章节主题 | 核心理论与实战重点 | 实测验证目标 | 当前状态 |
 | :--- | :--- | :--- | :--- | :--- |
 | `01` | [Dify 1.20.0 核心架构与能力全景](./01-architecture-overview.md) | 应用类型矩阵（Chatbot / Agent / Chatflow / Workflow）、组件分层（Web / API / Worker / Sandbox / 向量库） | Mermaid 架构图 + 控制台工作区首页实景截图 | <VpBadge type="success" text="已发布" /> |
-| `02` | Docker Compose 私有化部署与配置详解 | 服务拓扑解析、环境变量调优、模型与沙箱网络连通及健康检查 | 基于真实 Compose 配置字段核验与容器状态实测 | <VpBadge type="warning" text="待实操验证" /> |
+| `02` | [Docker Compose 私有化部署与配置详解](./02-docker-compose-deployment.md) | 服务拓扑解析、分层 `.env` 配置、向量库 Profile 切换、沙箱网络隔离与健康检查 | 基于官方 `v1.20.0` Compose 与分层环境变量源码核验（未实机探测宿主机运行态） | <VpBadge type="success" text="已发布" /> |
 | `03` | 模型供应商配置与首个应用实战 | 接入 LLM / Embedding / Rerank 模型、创建首个基础对话应用并调试预览 | `difyctl get model` 核验 + 模型配置与调试截图 | <VpBadge type="warning" text="待实操验证" /> |
 | `04` | `difyctl` CLI 与 AI Agent 协同环境准备 | 安装验证、OAuth Device Flow 授权机制、`use workspace` 与只读探查（`get` / `describe`） | 实测 `difyctl version`、`describe workspace`、`get console_app` 输出 | <VpBadge type="warning" text="待实操验证" /> |
 
