@@ -9,6 +9,7 @@ import { withPwa } from '@vite-pwa/vitepress'
 import UnoCSS from 'unocss/vite'
 import { transformerTwoslash } from '@shikijs/vitepress-twoslash'
 import { getAutoSidebar } from './utils/sidebar'
+import { CURRICULUM_STAGES } from './theme/utils/curriculum'
 
 const rawBase = process.env.BASE_PATH || (process.env.CI ? '/dify-learning/' : '/')
 const base = rawBase.endsWith('/') ? rawBase : `${rawBase}/`
@@ -40,20 +41,9 @@ const zenithConfig = {
   zenMode: true,            // 沉浸式专注阅读模式（Alt+Z / Alt+F / 顶部感应胶囊）：默认开启
 }
 
-/**
- * 五阶段渐进式课程专题映射表（统一派生顶栏下拉、路由高亮正则与侧边栏分组标题）
- */
-const curriculumStages = [
-  { dir: '01-foundations', title: 'Stage 1 · 基础认知与部署' },
-  { dir: '02-prompt-and-rag', title: 'Stage 2 · Prompt 与 RAG 管线' },
-  { dir: '03-workflow', title: 'Stage 3 · Workflow 与 Chatflow 编排' },
-  { dir: '04-agent-and-tools', title: 'Stage 4 · Agent 与工具生态' },
-  { dir: '05-production-and-projects', title: 'Stage 5 · 生产运维与项目实战' },
-] as const
-
-const curriculumStageActiveMatch = `^/(${curriculumStages.map((s) => s.dir).join('|')})/`
-const curriculumStageNavItems = curriculumStages.map((s) => ({ text: s.title, link: `/${s.dir}/` }))
-const curriculumStageGroupTitles = Object.fromEntries(curriculumStages.map((s) => [s.dir, s.title]))
+const curriculumStageActiveMatch = `^/(${CURRICULUM_STAGES.map((s) => s.dir).join('|')})/`
+const curriculumStageNavItems = CURRICULUM_STAGES.map((s) => ({ text: s.title, link: `/${s.dir}/` }))
+const curriculumStageGroupTitles = Object.fromEntries(CURRICULUM_STAGES.map((s) => [s.dir, s.title]))
 
 /**
  * 多版本下拉导航项定义（中文）

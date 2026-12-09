@@ -13,6 +13,7 @@ import { useCommandPalette } from '../composables/useCommandPalette'
 import { useZenMode } from '../composables/useZenMode'
 import { useThemePalette } from '../composables/useThemePalette'
 import { useKeyboardShortcuts } from '../composables/useKeyboardShortcuts'
+import { CURRICULUM_STAGES } from '../utils/curriculum'
 
 /**
  * 命令中心单项契约接口
@@ -308,17 +309,39 @@ const staticActions = computed<PaletteItem[]>(() => {
 
 // 全站核心导航列表（解耦硬编码演示文章，完全交由 Minisearch 动态检索驱动）
 const navigationItems = computed<PaletteItem[]>(() => {
+  const stageNavItems: PaletteItem[] = CURRICULUM_STAGES.map((stage) => ({
+    id: `nav-${stage.id}`,
+    title: stage.title,
+    description: stage.description,
+    category: 'navigation',
+    icon: stage.icon,
+    badge: stage.badge,
+    keywords: [...stage.keywords],
+    perform: () => navigate(`/${stage.dir}/`),
+  }))
+
   const items: PaletteItem[] = [
     {
       id: 'nav-home',
       title: '首页 (Landing Page)',
       description: '回到全站门户门面主页',
       category: 'navigation',
-      icon: 'i-lucide-compass',
+      icon: 'i-lucide-home',
       badge: '门户',
       keywords: ['home', 'index', '首页', '门面'],
       perform: () => navigate('/'),
     },
+    {
+      id: 'nav-guide-getting-started',
+      title: '学习指南: 快速起步与学习路线',
+      description: 'Dify 学习路线全景、五阶段模块导览与本地开发指令',
+      category: 'navigation',
+      icon: 'i-lucide-compass',
+      badge: '学习指南',
+      keywords: ['guide', 'getting-started', 'roadmap', '学习指南', '快速起步', '学习路线'],
+      perform: () => navigate('/guide/getting-started'),
+    },
+    ...stageNavItems,
     {
       id: 'nav-components-overview',
       title: '交互短代码组件库总览',

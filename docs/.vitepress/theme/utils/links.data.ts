@@ -6,6 +6,48 @@
  */
 
 import { createContentLoader } from 'vitepress'
+import { CURRICULUM_STAGES } from './curriculum'
+
+interface CategoryRule {
+  prefix: string
+  category: string
+  categoryIcon: string
+}
+
+const STATIC_CATEGORY_RULES: readonly CategoryRule[] = [
+  { prefix: '/guide', category: '核心指南', categoryIcon: 'i-lucide-compass' },
+  { prefix: '/components', category: '交互组件库', categoryIcon: 'i-lucide-box' },
+  { prefix: '/blog', category: '技术专栏', categoryIcon: 'i-lucide-newspaper' },
+  { prefix: '/adr', category: '架构决策 (ADR)', categoryIcon: 'i-lucide-git-commit' },
+]
+
+const STAGE_CATEGORY_RULES: readonly CategoryRule[] = CURRICULUM_STAGES.map((stage) => ({
+  prefix: `/${stage.dir}`,
+  category: stage.title,
+  categoryIcon: stage.icon,
+}))
+
+const CATEGORY_RULES: readonly CategoryRule[] = [
+  ...STAGE_CATEGORY_RULES,
+  ...STATIC_CATEGORY_RULES,
+]
+
+/**
+ * 根据规范化路径推导内链预览分类与语义图标
+ * @param cleanUrl 规范化后的站内路径
+ */
+function resolveCategoryMeta(cleanUrl: string): { category: string; categoryIcon: string } {
+  if (cleanUrl === '' || cleanUrl === '/') {
+    return { category: '站点首页', categoryIcon: 'i-lucide-home' }
+  }
+  const matched = CATEGORY_RULES.find(
+    (rule) => cleanUrl === rule.prefix || cleanUrl.startsWith(`${rule.prefix}/`)
+  )
+  if (matched) {
+    return { category: matched.category, categoryIcon: matched.categoryIcon }
+  }
+  return { category: '技术文档', categoryIcon: 'i-lucide-book-open' }
+}
 
 export interface PagePreviewMeta {
   url: string
@@ -123,24 +165,7 @@ export default createContentLoader('**/*.md', {
       const description = frontmatter?.description || extractFirstParagraph(src || '') || '暂无详细摘要'
 
       // 4. 推导栏目分类与对应语义图标
-      let category = '技术文档'
-      let categoryIcon = 'i-lucide-book-open'
-      if (cleanUrl.startsWith('/guide')) {
-        category = '核心指南'
-        categoryIcon = 'i-lucide-compass'
-      } else if (cleanUrl.startsWith('/components')) {
-        category = '交互组件库'
-        categoryIcon = 'i-lucide-box'
-      } else if (cleanUrl.startsWith('/blog')) {
-        category = '技术专栏'
-        categoryIcon = 'i-lucide-newspaper'
-      } else if (cleanUrl.startsWith('/adr')) {
-        category = '架构决策 (ADR)'
-        categoryIcon = 'i-lucide-git-commit'
-      } else if (cleanUrl === '' || cleanUrl === '/') {
-        category = '站点首页'
-        categoryIcon = 'i-lucide-home'
-      }
+      const { category, categoryIcon } = resolveCategoryMeta(cleanUrl)
 
       const tags: string[] = Array.isArray(frontmatter?.tags)
         ? frontmatter.tags
