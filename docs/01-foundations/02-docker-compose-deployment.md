@@ -5,8 +5,8 @@ prev:
   text: Dify 1.20.0 核心架构与能力全景
   link: /01-foundations/01-architecture-overview
 next:
-  text: Stage 2 导读
-  link: /02-prompt-and-rag/
+  text: 模型供应商配置与首个应用实战
+  link: /01-foundations/03-model-provider-and-first-app
 ---
 
 # Docker Compose 私有化部署与配置详解
@@ -316,4 +316,4 @@ docker compose ps --all
 
 ---
 
-> 下一篇我们将进入 [Stage 2 导读](../02-prompt-and-rag/index.md) —— 或继续随 Phase B 后续更新衔接第 3 篇《模型供应商配置与首个应用实战》，在真实实例上打通 LLM / Embedding / Rerank 模型与首个 **聊天助手 (Chatbot)**。
+> 下一篇我们将进入 [模型供应商配置与首个应用实战](./03-model-provider-and-first-app.md)，在真实 Dify 实例上打通 LLM / Embedding / Rerank 模型与首个 **聊天助手 (Chatbot)**。

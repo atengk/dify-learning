@@ -2,8 +2,8 @@
 title: Stage 2 导读
 order: 0
 prev:
-  text: Docker Compose 私有化部署与配置详解
-  link: /01-foundations/02-docker-compose-deployment
+  text: 模型供应商配置与首个应用实战
+  link: /01-foundations/03-model-provider-and-first-app
 next:
   text: Stage 3 导读
   link: /03-workflow/
