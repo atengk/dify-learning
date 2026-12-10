@@ -1,0 +1,316 @@
+app:
+  description: Dify Learning Stage 4 第 4 篇 MCP Client 工作流对比示例：并行演示普通 MCP 工具节点确定性直调与
+    Agent 节点自主选用多个 MCP 工具的轨迹差异。
+  icon: 🔌
+  icon_background: '#E0F2FE'
+  icon_type: emoji
+  mode: workflow
+  name: dify-learning-s4-mcp-client
+  use_icon_as_answer_icon: false
+dependencies:
+- current_identifier: null
+  type: marketplace
+  value:
+    marketplace_plugin_unique_identifier: langgenius/agent:0.0.52@3642f03f1c6316f3f9129fe483213bb80345923962ec3e53a6ba311fdd8d9b6f
+    version: null
+kind: app
+site:
+  chat_color_theme: null
+  chat_color_theme_inverted: false
+  copyright: null
+  custom_disclaimer: ''
+  default_language: zh-Hans
+  description: null
+  icon: 🔌
+  icon_background: '#E0F2FE'
+  icon_type: emoji
+  input_placeholder: null
+  privacy_policy: null
+  show_workflow_steps: true
+  title: dify-learning-s4-mcp-client
+  use_icon_as_answer_icon: false
+version: 0.7.0
+workflow:
+  conversation_variables: []
+  environment_variables: []
+  features:
+    file_upload: {}
+    retriever_resource:
+      enabled: false
+    sensitive_word_avoidance:
+      enabled: false
+    text_to_speech:
+      enabled: false
+      language: ''
+      voice: ''
+  graph:
+    edges:
+    - data:
+        isInIteration: false
+        isInLoop: false
+        sourceType: start
+        targetType: tool
+      id: e-start-direct
+      source: '1764000001001'
+      sourceHandle: source
+      target: '1764000001002'
+      targetHandle: target
+      type: custom
+      zIndex: 0
+    - data:
+        isInIteration: false
+        isInLoop: false
+        sourceType: start
+        targetType: agent
+      id: e-start-agent
+      source: '1764000001001'
+      sourceHandle: source
+      target: '1764000001003'
+      targetHandle: target
+      type: custom
+      zIndex: 0
+    - data:
+        isInIteration: false
+        isInLoop: false
+        sourceType: tool
+        targetType: end
+      id: e-direct-end
+      source: '1764000001002'
+      sourceHandle: source
+      target: '1764000001004'
+      targetHandle: target
+      type: custom
+      zIndex: 0
+    - data:
+        isInIteration: false
+        isInLoop: false
+        sourceType: agent
+        targetType: end
+      id: e-agent-end
+      source: '1764000001003'
+      sourceHandle: source
+      target: '1764000001004'
+      targetHandle: target
+      type: custom
+      zIndex: 0
+    nodes:
+    - data:
+        title: 开始
+        type: start
+        variables:
+        - allowed_file_extensions: []
+          allowed_file_types: []
+          allowed_file_upload_methods: []
+          default: inference-gateway
+          description: 供直调 MCP 工具节点检查的目标服务标识符
+          hide: false
+          json_schema: null
+          label: 目标服务名
+          max_length: 80
+          options: []
+          required: true
+          type: text-input
+          variable: service_name
+        - allowed_file_extensions: []
+          allowed_file_types: []
+          allowed_file_upload_methods: []
+          default: 请按步骤排查：1）检索 inference-gateway 的 ERROR 级别脱敏日志；2）查询计算节点 nebula-gpu-02
+            的 GPU 负载与显存指标；3）评估 inference-gateway 是否允许执行 rolling-restart 变更，并用简洁中文汇总排障建议。
+          description: 交由 Agent 节点自主规划调用多个 MCP 工具的诊断任务
+          hide: false
+          json_schema: null
+          label: 智能体排障目标
+          max_length: 1000
+          options: []
+          required: true
+          type: paragraph
+          variable: triage_goal
+      height: 135
+      id: '1764000001001'
+      position:
+        x: 60
+        y: 260
+      positionAbsolute:
+        x: 60
+        y: 260
+      sourcePosition: right
+      targetPosition: left
+      type: custom
+      width: 242
+      zIndex: 0
+    - data:
+        desc: 确定性直调 NebulaOps MCP evaluate_change_precheck 工具，零大模型推理开销
+        is_team_authorization: true
+        output_schema: null
+        paramSchemas: []
+        plugin_id: null
+        plugin_unique_identifier: null
+        provider_id: nebulaops-mcp
+        provider_name: NebulaOps 诊断 MCP
+        provider_type: mcp
+        selected: false
+        title: MCP 直调变更前检
+        tool_configurations: {}
+        tool_label: evaluate_change_precheck
+        tool_name: evaluate_change_precheck
+        tool_node_version: '2'
+        tool_parameters:
+          change_type:
+            type: constant
+            value: rolling-restart
+          service_name:
+            type: mixed
+            value: '{{#1764000001001.service_name#}}'
+          target_version:
+            type: constant
+            value: v2.4.1
+        type: tool
+      height: 144
+      id: '1764000001002'
+      position:
+        x: 390
+        y: 120
+      positionAbsolute:
+        x: 390
+        y: 120
+      sourcePosition: right
+      targetPosition: left
+      type: custom
+      width: 242
+      zIndex: 0
+    - data:
+        agent_parameters:
+          instruction:
+            type: mixed
+            value: '你是 NebulaOps SRE 值班智能体，可调用接入的 MCP 诊断工具排查故障并把关变更。
+
+              请严格依据工具真实返回的数据回答：
+
+              - 先调用 `search_sanitized_logs` 检索对应错误日志；
+
+              - 再调用 `get_compute_node_metrics` 核查节点 GPU 与显存利用率；
+
+              - 最后调用 `evaluate_change_precheck` 输出明确变更结论。
+
+              严禁编造日志或指标数值，用简洁中文分条给出排查发现。'
+          maximum_iterations:
+            type: constant
+            value: 6
+          model:
+            type: constant
+            value:
+              completion_params:
+                temperature: 0.2
+              mode: chat
+              model: qwen3.8-flash
+              model_type: llm
+              provider: langgenius/tongyi/tongyi
+          query:
+            type: mixed
+            value: '{{#1764000001001.triage_goal#}}'
+          tools:
+            type: constant
+            value:
+            - enabled: true
+              parameters:
+                keyword:
+                  auto: 1
+                  value: null
+                level:
+                  auto: 1
+                  value: null
+                limit:
+                  auto: 1
+                  value: null
+                service_name:
+                  auto: 1
+                  value: null
+              provider_name: nebulaops-mcp
+              settings: {}
+              tool_label: search_sanitized_logs
+              tool_name: search_sanitized_logs
+              type: mcp
+            - enabled: true
+              parameters:
+                cluster:
+                  auto: 1
+                  value: null
+                node_id:
+                  auto: 1
+                  value: null
+              provider_name: nebulaops-mcp
+              settings: {}
+              tool_label: get_compute_node_metrics
+              tool_name: get_compute_node_metrics
+              type: mcp
+            - enabled: true
+              parameters:
+                change_type:
+                  auto: 1
+                  value: null
+                service_name:
+                  auto: 1
+                  value: null
+                target_version:
+                  auto: 1
+                  value: null
+              provider_name: nebulaops-mcp
+              settings: {}
+              tool_label: evaluate_change_precheck
+              tool_name: evaluate_change_precheck
+              type: mcp
+        agent_strategy_label: FunctionCalling
+        agent_strategy_name: function_calling
+        agent_strategy_provider_name: langgenius/agent/agent
+        desc: 由通义大模型自主挑选并串联调用多个 NebulaOps MCP 诊断工具
+        output_schema: null
+        plugin_unique_identifier: langgenius/agent:0.0.52@3642f03f1c6316f3f9129fe483213bb80345923962ec3e53a6ba311fdd8d9b6f
+        title: Agent 自主调度 MCP 工具
+        tool_node_version: '2'
+        type: agent
+        version: '1'
+      height: 232
+      id: '1764000001003'
+      position:
+        x: 390
+        y: 370
+      positionAbsolute:
+        x: 390
+        y: 370
+      sourcePosition: right
+      targetPosition: left
+      type: custom
+      width: 242
+      zIndex: 0
+    - data:
+        outputs:
+        - value_selector:
+          - '1764000001002'
+          - json
+          value_type: array[object]
+          variable: direct_mcp_json
+        - value_selector:
+          - '1764000001003'
+          - text
+          value_type: string
+          variable: agent_mcp_diagnosis
+        title: 结束
+        type: end
+      height: 114
+      id: '1764000001004'
+      position:
+        x: 740
+        y: 260
+      positionAbsolute:
+        x: 740
+        y: 260
+      sourcePosition: right
+      targetPosition: left
+      type: custom
+      width: 242
+      zIndex: 0
+    viewport:
+      x: -18.858607769670698
+      y: 23.982547820942614
+      zoom: 1.3567343719187537
+  rag_pipeline_variables: []

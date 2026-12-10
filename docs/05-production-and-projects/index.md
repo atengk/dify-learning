@@ -2,8 +2,8 @@
 title: Stage 5 导读
 order: 0
 prev:
-  text: Dify 1.x 插件生态架构与凭证治理
-  link: /04-agent-and-tools/03-plugin-architecture-and-credentials
+  text: MCP（Model Context Protocol）服务端与工具集成
+  link: /04-agent-and-tools/04-mcp-integration
 next: false
 ---
 

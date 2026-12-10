@@ -1,0 +1,179 @@
+app:
+  description: Dify Learning Stage 4 第 4 篇 App-as-MCP-Server 演示工作流：对服务告警执行分级研判并生成处置建议，用于对外发布为标准
+    MCP Server 端点。
+  icon: 🛠️
+  icon_background: '#DCFCE7'
+  icon_type: emoji
+  mode: workflow
+  name: dify-learning-s4-mcp-server-app
+  use_icon_as_answer_icon: false
+dependencies:
+- current_identifier: null
+  type: marketplace
+  value:
+    marketplace_plugin_unique_identifier: langgenius/tongyi:0.2.32@94075e6b5c308b9d22de4e2aea82182f219026ffea2f7622b98b992b60e86426
+    version: null
+kind: app
+site:
+  chat_color_theme: null
+  chat_color_theme_inverted: false
+  copyright: null
+  custom_disclaimer: ''
+  default_language: zh-Hans
+  description: null
+  icon: 🛠️
+  icon_background: '#DCFCE7'
+  icon_type: emoji
+  input_placeholder: null
+  privacy_policy: null
+  show_workflow_steps: true
+  title: dify-learning-s4-mcp-server-app
+  use_icon_as_answer_icon: false
+version: 0.7.0
+workflow:
+  conversation_variables: []
+  environment_variables: []
+  features:
+    file_upload: {}
+    retriever_resource:
+      enabled: false
+    sensitive_word_avoidance:
+      enabled: false
+    text_to_speech:
+      enabled: false
+      language: ''
+      voice: ''
+  graph:
+    edges:
+    - id: e-start-llm
+      source: '1764000002001'
+      sourceHandle: source
+      target: '1764000002002'
+      targetHandle: target
+      type: custom
+    - id: e-llm-end
+      source: '1764000002002'
+      sourceHandle: source
+      target: '1764000002003'
+      targetHandle: target
+      type: custom
+    nodes:
+    - data:
+        desc: 接收外部 MCP 客户端传入的服务名、告警级别与故障摘要参数
+        title: 开始
+        type: start
+        variables:
+        - allowed_file_extensions: []
+          allowed_file_types: []
+          allowed_file_upload_methods: []
+          default: inference-gateway
+          description: 待研判的 NebulaOps 核心服务标识符
+          hide: false
+          json_schema: null
+          label: 目标服务名
+          max_length: 80
+          options: []
+          required: true
+          type: text-input
+          variable: service_name
+        - allowed_file_extensions: []
+          allowed_file_types: []
+          allowed_file_upload_methods: []
+          default: P1
+          description: 故障严重级别（P1 / P2 / P3）
+          hide: false
+          json_schema: null
+          label: 告警级别
+          max_length: null
+          options:
+          - P1
+          - P2
+          - P3
+          required: true
+          type: select
+          variable: severity
+        - allowed_file_extensions: []
+          allowed_file_types: []
+          allowed_file_upload_methods: []
+          default: 上游流式连接池 15s 超时，节点 nebula-gpu-02 显存达 89.4%
+          description: 当前监控捕获的故障告警或异常日志摘要
+          hide: false
+          json_schema: null
+          label: 故障告警摘要
+          max_length: 1000
+          options: []
+          required: true
+          type: paragraph
+          variable: alert_summary
+      id: '1764000002001'
+      position:
+        x: 60
+        y: 220
+      sourcePosition: right
+      targetPosition: left
+      type: custom
+    - data:
+        context:
+          enabled: false
+          variable_selector: []
+        desc: 使用 qwen3.8-flash 对输入告警完成定级研判并给出变更建议
+        model:
+          completion_params:
+            max_tokens: 240
+            temperature: 0.1
+          mode: chat
+          name: qwen3.8-flash
+          provider: langgenius/tongyi/tongyi
+        prompt_template:
+        - id: sys-mcp-server-triage
+          role: system
+          text: 你是 NebulaOps 值班研判助手。请根据服务名、告警级别与异常摘要，用简洁中文给出明确研判结论（建议动作、影响面及 2 条排查重点，180
+            字以内）。
+        - id: usr-mcp-server-triage
+          role: user
+          text: 服务={{#1764000002001.service_name#}} | 级别={{#1764000002001.severity#}}
+            | 摘要={{#1764000002001.alert_summary#}}
+        title: 告警研判 (LLM)
+        type: llm
+        variables: []
+        vision:
+          configs:
+            detail: high
+            variable_selector:
+            - sys
+            - files
+          enabled: false
+      id: '1764000002002'
+      position:
+        x: 400
+        y: 220
+      sourcePosition: right
+      targetPosition: left
+      type: custom
+    - data:
+        outputs:
+        - value_selector:
+          - '1764000002002'
+          - text
+          value_type: string
+          variable: advice
+        - value_selector:
+          - '1764000002001'
+          - service_name
+          value_type: string
+          variable: service_name
+        - value_selector:
+          - '1764000002001'
+          - severity
+          value_type: string
+          variable: severity
+        title: 结束
+        type: end
+      id: '1764000002003'
+      position:
+        x: 740
+        y: 220
+      sourcePosition: right
+      targetPosition: left
+      type: custom
+  rag_pipeline_variables: []
