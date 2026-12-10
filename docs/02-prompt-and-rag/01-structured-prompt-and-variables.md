@@ -5,8 +5,8 @@ prev:
   text: Stage 2 导读
   link: /02-prompt-and-rag/
 next:
-  text: Stage 3 导读
-  link: /03-workflow/
+  text: 知识库索引模式与文档分段清洗实战
+  link: /02-prompt-and-rag/02-indexing-and-chunking
 ---
 
 # 结构化 Prompt 工程与上下文变量设计
@@ -197,4 +197,4 @@ difyctl run console_app chat --input @chat-guardrail.json --json
 
 ---
 
-> 下一篇我们将进入 [Stage 3 导读](../03-workflow/index.md)（随着本阶段后续篇目发布，此处将顺次衔接第 2 篇《知识库索引模式与文档分段清洗实战》）。
+> 下一篇我们将进入 [知识库索引模式与文档分段清洗实战](./02-indexing-and-chunking.md)，通过真实多格式语料实测高质量 vs 经济索引、通用 vs 父子分段及文档预处理清洗边界。

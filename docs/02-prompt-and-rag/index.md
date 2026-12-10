@@ -31,7 +31,7 @@ next:
 | 序号 | 拟定章节主题 | 核心理论与实战重点 | 实测验证目标 | 当前状态 |
 | :--- | :--- | :--- | :--- | :--- |
 | `01` | [结构化 Prompt 工程与上下文变量设计](./01-structured-prompt-and-variables.md) | 系统提示词结构化模板、变量注入、开场白、对话前提示与引用归属配置 | 提示词编排面板截图 + 实测输出对比 | <VpBadge type="success" text="已发布" /> |
-| `02` | 知识库索引模式与文档分段清洗实战 | 高质量索引 vs 经济索引、通用分段 vs 父子分段、清洗规则与文档格式预处理 | 知识库分段预览截图 + 召回片段对照 | <VpBadge type="warning" text="待实操验证" /> |
+| `02` | [知识库索引模式与文档分段清洗实战](./02-indexing-and-chunking.md) | 高质量索引 vs 经济索引、通用分段 vs 父子分段、清洗规则与文档格式预处理 | 知识库分段预览截图 + 召回片段对照 | <VpBadge type="success" text="已发布" /> |
 | `03` | Dify 1.x Knowledge Pipeline 知识管线实战 | 可编排知识处理管道原理、自定义文档解析流、多数据源同步管线构建 | Knowledge Pipeline 画布实测截图 + `difyctl` 知识库查询 | <VpBadge type="warning" text="待实操验证" /> |
 | `04` | 混合检索、Rerank 重排与元数据过滤 | 向量检索 + 全文检索权重调优、Top-K / Score 阈值调参、Metadata 精确过滤策略 | 控制台召回测试（Retrieval Testing）对比截图 | <VpBadge type="warning" text="待实操验证" /> |
 | `05` | 多知识库路由与 RAG 效果评估调优 | 问题重写（Query Rewrite）、多知识库联合召回策略与常见低召回排错清单 | 实测命中率对比记录与脱敏案例归档 | <VpBadge type="warning" text="待实操验证" /> |
