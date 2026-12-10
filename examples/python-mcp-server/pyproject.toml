@@ -1,0 +1,34 @@
+[project]
+name = "python-mcp-server"
+version = "0.1.0"
+description = "Dify Learning Stage 4 隔离 NebulaOps Streamable HTTP MCP Server 与外部 Dify MCP 验收客户端"
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = [
+    "httpx>=0.27.2",
+    "mcp>=1.9.0,<2.0.0",
+    "pydantic>=2.9.0",
+    "python-dotenv>=1.0.1",
+    "starlette>=0.41.0",
+    "uvicorn>=0.32.0",
+]
+
+[dependency-groups]
+dev = [
+    "anyio>=4.4.0",
+    "pytest>=8.3.0",
+]
+
+[project.scripts]
+nebulaops-mcp = "nebulaops_mcp.cli:main"
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/nebulaops_mcp"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]
