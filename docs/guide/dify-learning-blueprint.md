@@ -97,12 +97,12 @@ flowchart LR
 
 | 序号 | 拟定章节 | 核心理论与实战重点 | 截图 / 实测验证点 |
 | :--- | :--- | :--- | :--- |
-| `01` | Workflow 与 Chatflow 选型及变量生命周期 | 有状态 vs 无状态选型、Sys 系统变量、环境变量、会话变量与节点输出引用规则 | 画布变量面板截图 + 变量流转流程图 |
-| `02` | 核心逻辑节点实战：LLM、问题分类与模板转换 | 结构化输出（Structured Output）、意图路由（Question Classifier）、Jinja2 模板拼装 | 实测工作流运行追踪截图 + 导出示例 DSL |
-| `03` | 条件分支（IF/ELSE）、变量聚合与异常分支容错 | 多分支汇聚、变量聚合器（Variable Assigner/Aggregator）、节点重试与 Fail Branch 降级 | 异常注入实测截图 + 容错分支拓扑图 |
-| `04` | 循环（Loop）与迭代（Iteration）并发控制 | 大列表批处理、并发度与超时边界、退出条件设计及批处理常见内存/限流坑点 | 实测迭代运行日志截图 + 对应 `dsl/03-workflow/` 归档 |
-| `05` | Code 代码节点与 HTTP Request 外部接口联动 | Python/JS 沙箱限制、数据清洗脚本、HTTP 鉴权请求头与外部 API 响应解析 | Sandbox 实测运行输出 + 外部 Mock/API 联调验证 |
-| `06` | `difyctl` 单节点调试、草稿测试与 DSL 版本管理 | 利用 `difyctl test node`、`run console_app` 与 `import`/`export` 实现 AI 辅助建流与回归调试 | 实测 CLI 调试命令输出与 DSL 校验闭环 |
+| `01` | Workflow 与 Chatflow 选型及变量生命周期 | 有状态 vs 无状态选型、Sys 系统变量、环境变量、会话变量、变量赋值（`assigner`）与节点输出引用规则 | 单 Chatflow 串联四类变量实测、`secret` 导出剔除验证与选型对照表 |
+| `02` | 核心逻辑节点实战：LLM、问题分类、参数提取与模板转换 | 结构化输出（Structured Output）vs 参数提取器（Parameter Extractor）、意图路由（Question Classifier）、Jinja2 模板拼装 | 并行对照运行追踪截图 + 导出示例 DSL |
+| `03` | 条件分支（IF/ELSE）、变量聚合与异常分支容错 | 多分支汇聚、变量聚合器（Variable Aggregator）、节点重试与 Fail Branch / Default Value 降级 | 确定性故障注入实测截图 + 容错分支拓扑图 |
+| `04` | 循环（Loop）、迭代（Iteration）与列表并发控制 | List Operator 预处理、Iteration 并发度与错误处理模式、Loop 循环变量（`assigner`）与退出条件设计 | 实测迭代/循环运行日志截图 + 对应 `dsl/03-workflow/` 归档 |
+| `05` | Code 代码节点与 HTTP Request 外部接口联动 | Python/JS 沙箱限制、数据清洗脚本、环境密钥头鉴权与 `ssrf_proxy` 内网拦截/放行机制 | Sandbox 边界实测 + 公网 API 与 `ssrf_proxy` 放行复现闭环 |
+| `06` | `difyctl` 单节点调试、草稿测试与 DSL 版本管理 | `check dsl` 预检、`--draft-hash` 并发锁导入、`test console_app` / `test node --inputs`、`get run node` 排错与 `release` 发布 | 独立回归应用 `dify-learning-s3-cli-debug` 实测闭环 + 归档 DSL |
 
 ---
 
@@ -165,8 +165,8 @@ flowchart TD
      1）前置交付 `examples/rag-corpus/`（虚构企业“星云智算 / NebulaOps”多格式语料：`.md`/`.csv` 与脚本可控生成的含噪 `.docx`/`.pdf`、`eval_queries.json` 黄金评测集，以及对接标准公开 `/v1/datasets` 与 `/retrieve` 的幂等建库与 Hit@K 评测脚本），并在工作区按需安装 `langgenius/*` 官方提取、分块与数据源插件；
      2）实战主线聚焦传统 **知识库 (Dataset)** 与 **知识管线 (Knowledge Pipeline)**（仅对 1.20.0 `knowledge_fs` / `knowledge-retrieval-v2` 做轻量边界对照），其中 `02-03` 优先实测 `local_file` + `Jina Reader` 出站连通并以内网分支流兜底，`02-05` 结合 Chatbot 多知识库召回与最小 Chatflow 路由演示输出 Hit@K 量化对照（不越界引入 Stage 5 Langfuse）；
      3）向 `dsl/02-rag/` 归档 `01-prompt-lab-chatbot.yml`、`03-knowledge-pipeline.yml`、`05-multi-kb-router-chatflow.yml` 三份核心脱敏 YAML。
-   - **`Phase C2`（Stage 3 · Workflow 与 Chatflow 编排，预计 6 切片）**：
-     串行交付 `01`~`06` 六篇（变量生命周期、逻辑与结构化输出、异常分支容错、循环并发、Sandbox/HTTP 联动及 `difyctl` 单节点与草稿调试），全程通过 `difyctl` 建流测试并归档 `dsl/03-workflow/`。
+   - **`Phase C2`（Stage 3 · Workflow 与 Chatflow 编排，6 切片）**：
+     沿用 NebulaOps 业务域并保持 `examples/` 零新增工程，串行交付 `01`~`06` 六篇（严格拆分 `assigner` 变量赋值与 `variable-aggregator` 变量聚合器；纳入 `parameter-extractor` 与 `list-operator` 实战，将 `human-input` 与 `trigger-*` 划出实操主线仅作定位与 CLI 边界说明）；全量归档 `01`~`06` 共 6 份脱敏 YAML 至 `dsl/03-workflow/`（工作区统一采用 `dify-learning-s3-*` 隔离命名），并在 `03-05` 实测 `dify-sandbox` 边界及 `local-vm` `ssrf_proxy` 内网拦截与白名单恢复闭环。
    - **`Phase C3`（Stage 4 · Agent 与工具生态，预计 7 切片）**：
      先交付 `examples/python-service-api/`（OpenAPI 工具底座）与 `examples/python-mcp-server/` 两个工程切片，再串行交付 `01`~`05` 五篇并归档 `dsl/04-agent/`。
    - **`Phase C4`（Stage 5 上半程 · 生产工程化与运维篇 `01`~`04`，预计 3~5 切片）**：
