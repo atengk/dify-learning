@@ -2,8 +2,8 @@
 title: Stage 4 导读
 order: 0
 prev:
-  text: Code 代码节点与 HTTP Request 外部接口联动
-  link: /03-workflow/05-code-and-http-request
+  text: difyctl 单节点调试、草稿测试与 DSL 版本管理
+  link: /03-workflow/06-difyctl-debug-and-release
 next:
   text: Stage 5 导读
   link: /05-production-and-projects/

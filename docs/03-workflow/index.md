@@ -12,7 +12,7 @@ next:
 # Stage 3 · Workflow 与 Chatflow 编排
 
 > [!NOTE]
-> 本阶段严格遵循 **先验证后入库** 原则：所有节点行为、并发迭代边界、Sandbox 代码执行限制与 `difyctl` 调试输出均需基于真实 **Dify Community v1.20.0** 服务实测后随 Phase C 逐篇发布。当前页面作为**阶段导读**呈现编排体系全貌，不预设未建章节链接。
+> 本阶段严格遵循 **先验证后入库** 原则：全部 6 篇核心教程与配套脱敏 **应用编排定义 (DSL)** 均已在真实 **Dify Community v1.20.0** 本地实验环境完成实机编排验证、流式追踪与截图留档，可直接按序跟学并利用 `difyctl` 一键复现。
 
 ---
 
@@ -35,7 +35,7 @@ next:
 | `03` | [条件分支（IF/ELSE）、变量聚合与异常分支容错](./03-if-else-aggregator-and-error-handling.md) | 多分支汇聚、变量聚合器（Variable Aggregator）、节点重试与 Fail Branch / Default Value 降级 | 确定性故障注入实测截图 + 容错分支拓扑图 | <VpBadge type="success" text="已发布" /> |
 | `04` | [循环（Loop）、迭代（Iteration）与列表并发控制](./04-loop-and-iteration) | List Operator 预处理、Iteration 并发度与错误处理模式、Loop 循环变量（`assigner`）与退出条件设计 | 实测迭代/循环运行日志截图 + 归档至 `dsl/03-workflow/` | <VpBadge type="success" text="已发布" /> |
 | `05` | [Code 代码节点与 HTTP Request 外部接口联动](./05-code-and-http-request) | Python / JS 沙箱限制、数据清洗脚本、环境密钥头鉴权与 `ssrf_proxy` 内网拦截/放行机制 | Sandbox 边界实测 + 公网 API 与 `ssrf_proxy` 放行复现闭环 | <VpBadge type="success" text="已发布" /> |
-| `06` | `difyctl` 单节点调试、草稿测试与 DSL 版本管理 | `check dsl` 预检、`--draft-hash` 并发锁导入、`test console_app` / `test node --inputs`、`get run node` 排错与 `release` 发布 | 独立回归应用 `dify-learning-s3-cli-debug` 实测闭环 + 归档 DSL | <VpBadge type="warning" text="待实操验证" /> |
+| `06` | [`difyctl` 单节点调试、草稿测试与 DSL 版本管理](./06-difyctl-debug-and-release) | `check dsl` 预检、`--draft-hash` 并发锁导入、`test console_app` / `test node --inputs`、`get run node` 排错与 `release` 发布 | 独立回归应用 `dify-learning-s3-cli-debug` 实测闭环 + 归档 DSL | <VpBadge type="success" text="已发布" /> |
 
 ---
 

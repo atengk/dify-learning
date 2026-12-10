@@ -5,8 +5,8 @@ prev:
   text: 循环（Loop）、迭代（Iteration）与列表并发控制
   link: /03-workflow/04-loop-and-iteration
 next:
-  text: Stage 4 导读
-  link: /04-agent-and-tools/
+  text: difyctl 单节点调试、草稿测试与 DSL 版本管理
+  link: /03-workflow/06-difyctl-debug-and-release
 ---
 
 # Code 代码节点与 HTTP Request 外部接口联动
