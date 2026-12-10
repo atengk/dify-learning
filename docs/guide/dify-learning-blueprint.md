@@ -9,7 +9,7 @@ next:
 # Dify Learning 架构与五阶段课程规划蓝图
 
 > [!NOTE]
-> 本文档沉淀了本项目通过多轮架构对齐后敲定的完整工程规划与课程设计蓝图，对应仓库级规范已同步固化至根目录 `AGENTS.md`、`CONTEXT.md` 及 `docs/adr/` 决策记录（`0001` ~ `0003`）。
+> 本文档沉淀了本项目通过多轮架构对齐后敲定的完整工程规划与课程设计蓝图，对应仓库级规范已同步固化至根目录 `AGENTS.md`、`CONTEXT.md` 及 `docs/adr/` 决策记录（`0001` ~ `0004`）。
 
 ---
 
@@ -33,7 +33,7 @@ next:
 dify-learning/
 ├── docs/
 │   ├── .vitepress/                       # 主题基建与配置（顶栏“学习路径 ▾”下拉、groupTitles 映射）
-│   ├── adr/                              # 架构决策记录（0001 ~ 0003 已沉淀）
+│   ├── adr/                              # 架构决策记录（0001 ~ 0004 已沉淀）
 │   ├── agents/                           # Agent 协同与工单分流规范
 │   ├── blog/                             # 学习随笔（踩坑复盘、1.20.0 特性速评、选型对比）
 │   ├── components/                       # VitePress Zenith 交互短代码参考手册
@@ -41,7 +41,7 @@ dify-learning/
 │   ├── 01-foundations/                   # Stage 1：基础认知、部署与环境准备（含 ./assets/）
 │   ├── 02-prompt-and-rag/                # Stage 2：Prompt 工程与 RAG / Knowledge Pipeline（重点加深）
 │   ├── 03-workflow/                      # Stage 3：Workflow / Chatflow 编排与调试（重点加深）
-│   ├── 04-agent-and-tools/               # Stage 4：Agent、插件开发与 MCP 集成（重点加深）
+│   ├── 04-agent-and-tools/               # Stage 4：Agent、插件生态与 MCP 集成（重点加深）
 │   └── 05-production-and-projects/       # Stage 5：生产工程化、平台运维与端到端项目实战（重点加深）
 ├── dsl/                                  # 已脱敏可导入 Dify DSL 归档（按阶段/项目编号组织）
 │   ├── 02-rag/
@@ -110,11 +110,11 @@ flowchart LR
 
 | 序号 | 拟定章节 | 核心理论与实战重点 | 截图 / 实测验证点 |
 | :--- | :--- | :--- | :--- |
-| `01` | Agent 推理策略深度拆解（Function Calling vs ReAct） | 思考-行动-观察循环机制、最大迭代次数控制、模型工具调用稳定性调优 | Agent 推理步骤追踪（Thought/Action）实景截图 |
-| `02` | 内置工具与自定义 OpenAPI（Swagger）工具实战 | OpenAPI Schema 规范写法、API Key / Header 鉴权配置、将业务后端接口封装为 Agent 工具 | 联调 `examples/python-service-api/` 并截取工具测试结果 |
-| `03` | Dify 1.x 插件生态架构与凭证治理 | Marketplace 插件安装、凭证校验机制（`difyctl` 与控制台双路径）、常见插件依赖缺失排查 | `difyctl get plugin` / `check console_app dependency` 实测 |
-| `04` | MCP（Model Context Protocol）服务端与工具集成 | MCP 协议在 Dify 1.20.0 中的接入机制、连接外部 MCP Server 及自研 Python MCP 工具落地 | 实跑 `examples/python-mcp-server/` 并在控制台完成工具调用截图 |
-| `05` | Workflow 发布为工具与多 Agent 协作模式 | 将复杂 Workflow 封装为复用 Tool、Supervisor/子任务分发模式与上下文边界控制 | 端到端多工具协作 DSL 导出与追踪验证 |
+| `01` | Agent 推理策略深度拆解（Function Calling vs ReAct） | `agent-chat` 能力覆盖机制、`langgenius/agent` 策略节点双轨对照、`max_iteration` 控制与 `Agents (BETA)` 边界界定 | `agent-chat` 与 Workflow `Agent` 节点两套推理轨迹实景截图 + 归档双模板 |
+| `02` | 内置工具与自定义 OpenAPI（Swagger）工具实战 | 内置 `time` 工具 + OpenAPI 3.1 Schema 规范、`api_key_header`（Custom / Bearer）与 `api_key_query` 双鉴权及 `ssrf_proxy` 放行 | 联调 `examples/python-service-api/` 完成工具调试与 Agent 多步调用截图 |
+| `03` | Dify 1.x 插件生态架构与凭证治理 | `plugin_daemon` 生命周期、Marketplace 安装、`difyctl` 与控制台双路径凭证校验、`check console_app dependency` 依赖补装 | 实测 `langgenius/json_process` 依赖修复闭环 + `tavily`/`tongyi` 凭据校验拦截 |
+| `04` | MCP（Model Context Protocol）服务端与工具集成 | 原生双向 MCP：Streamable HTTP / SSE 外部服务端接入（Bearer 鉴权）与 Dify 应用原生暴露为 `/mcp/server/<server_code>/mcp` | 实跑 `examples/python-mcp-server/` 双向闭环（`workflow` Client + 外部验证脚本） |
+| `05` | Workflow 发布为工具与多 Agent 协作模式 | 发布独立子工作流为 Workflow-as-Tool、Supervisor `Chatflow`（`MemoryConfig`）协调多工具、上下文边界隔离与防死循环控制 | 联调 `05-subflow-change-check` 与 `05-multi-agent-supervisor` 并导出追踪截图 |
 
 ---
 
@@ -167,8 +167,11 @@ flowchart TD
      3）向 `dsl/02-rag/` 归档 `01-prompt-lab-chatbot.yml`、`03-knowledge-pipeline.yml`、`05-multi-kb-router-chatflow.yml` 三份核心脱敏 YAML。
    - **`Phase C2`（Stage 3 · Workflow 与 Chatflow 编排，6 切片）**：
      沿用 NebulaOps 业务域并保持 `examples/` 零新增工程，串行交付 `01`~`06` 六篇（严格拆分 `assigner` 变量赋值与 `variable-aggregator` 变量聚合器；纳入 `parameter-extractor` 与 `list-operator` 实战，将 `human-input` 与 `trigger-*` 划出实操主线仅作定位与 CLI 边界说明）；全量归档 `01`~`06` 共 6 份脱敏 YAML 至 `dsl/03-workflow/`（工作区统一采用 `dify-learning-s3-*` 隔离命名），并在 `03-05` 实测 `dify-sandbox` 边界及 `local-vm` `ssrf_proxy` 内网拦截与白名单恢复闭环。
-   - **`Phase C3`（Stage 4 · Agent 与工具生态，预计 7 切片）**：
-     先交付 `examples/python-service-api/`（OpenAPI 工具底座）与 `examples/python-mcp-server/` 两个工程切片，再串行交付 `01`~`05` 五篇并归档 `dsl/04-agent/`。
+   - **`Phase C3`（Stage 4 · Agent 与工具生态，7 切片）**：
+     延续 NebulaOps 业务域并统一采用 `dify-learning-s4-*` 隔离命名，按**「依赖就近前置」**顺序串行交付 7 个切片：`04-01` → `examples/python-service-api/` → `04-02` → `04-03` → `examples/python-mcp-server/` → `04-04` → `04-05`：
+     1）依据 [ADR-0004](../adr/0004-stage4-agent-dual-track-and-native-mcp.md)，Agent 主线采用「经典 `agent-chat` + Workflow `Agent` 节点（`langgenius/agent`）」双轨实战（`Agents (BETA)` 仅作选型对照），`04-03` 聚焦插件消费侧依赖修复（`langgenius/json_process`）与凭证治理（`tavily` / `tongyi`），`04-04` 全面实操 Dify v1.20.0 原生双向 MCP（Client 接入与 App-as-MCP-Server 暴露）；
+     2）`examples/python-service-api/`（FastAPI `:8081`，`uv` + `pytest` 零网络单测）先交付 NebulaOps `/healthz`、服务状态、工单读写、变更窗口与 Query 鉴权探针 5 组 REST 接口（兼容 `X-Nebula-Key`/`Bearer` Header 与 `?api_key=` Query 双鉴权，模块化 Router 预留 C4/C5 扩展缝）；`examples/python-mcp-server/`（官方 `mcp` SDK `FastMCP` Streamable HTTP `/mcp` `:8082` + Bearer 头校验）交付 3 个诊断工具与外部 Dify MCP Server 验收脚本；宿主机联调期间在 `local-vm` 配置 `ssrf_proxy` 精确 `/32` 白名单并于验收后复原；
+     3）向 `dsl/04-agent/` 归档 8 份脱敏 YAML（`01-agent-chat-classic.yml`、`01-agent-node-strategy.yml`、`02-openapi-agent-chat.yml`、`03-plugin-dependency-demo.yml`、`04-mcp-client-workflow.yml`、`04-dify-mcp-server-workflow.yml`、`05-subflow-change-check.yml`、`05-multi-agent-supervisor.yml`），并在各章明确冷导入重绑定前置步骤。
    - **`Phase C4`（Stage 5 上半程 · 生产工程化与运维篇 `01`~`04`，预计 3~5 切片）**：
      先交付 `examples/ts-chatflow-web/` 及 `python-service-api/` SSE 代理扩展切片，随后优先交付在本机与现网 Dify 实例即可完整实测的 `05-01` 与 `05-04`（备份升级架构基线、`difyctl` CI/CD 迁移与 Workspace Skill 治理）；若届时 Langfuse（`05-02`）或独立 Qdrant/pgvector 宿主机实验环境（`05-03`）暂未就绪，则按「先验证后入库」原则暂置对应篇目、保持跨栏翻页链自动跳过未发布页，**绝不阻塞 `Phase C5`**。
    - **`Phase C5`（Stage 5 下半程 · 三大企业级项目实战 `05`~`07`，预计 6 切片）**：

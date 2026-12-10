@@ -20,7 +20,7 @@
   1. `docs/01-foundations/`：初识 Dify、Docker Compose 部署与核心服务、模型配置、基础应用，以及末篇轻量 `difyctl` 与 AI Agent 协同环境准备；
   2. `docs/02-prompt-and-rag/`：提示词工程、索引分段清洗、Dify 1.x Knowledge Pipeline、混合检索与 Rerank、多知识库召回与 RAG 评测调优（重点深化）；
   3. `docs/03-workflow/`：Workflow vs Chatflow、变量体系、核心节点、分支与异常处理、Loop/Iteration 并发控制、Code/HTTP 联动、会话记忆、`difyctl` 节点/草稿测试与 DSL 导出导入（重点深化）；
-  4. `docs/04-agent-and-tools/`：Agent 推理策略、自定义 OpenAPI 工具、Dify 1.x 插件开发与凭证治理、MCP 工具/服务端集成、Workflow 发布为工具与多 Agent 协作（重点深化）；
+  4. `docs/04-agent-and-tools/`：Agent 推理策略、自定义 OpenAPI 工具、Dify 1.x 插件生态架构与凭证治理、MCP 工具/服务端集成、Workflow 发布为工具与多 Agent 协作（重点深化）；
   5. `docs/05-production-and-projects/`：Service API 与 SSE 后端集成、Langfuse 可观测与自动化评测、Qdrant/pgvector 调优与高可用运维、`difyctl` 多环境 CI/CD 迁移与 Workspace Skill 治理，以及端到端项目级综合实战（重点深化）。
 - **跨阶段阅读串联**：每个阶段尾篇与下一阶段首篇通过 Frontmatter 的 `next` / `prev` 显式互指，打通全键盘 `J`/`K` 翻页流。
 - **随笔与专题解耦**：`docs/blog/` 仅用于记录阶段踩坑复盘、新版本速评与选型对比；体系化可复用教程一律归入上述阶段目录。
