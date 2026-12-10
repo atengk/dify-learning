@@ -1,0 +1,140 @@
+app:
+  description: Dify Learning Stage 2 第 1 篇演示聊天助手：演示四段式结构化 Prompt、多类型上下文变量注入、开场白与知识库引用归属。
+  icon: 🧪
+  icon_background: '#E0EAFF'
+  icon_type: emoji
+  mode: chat
+  name: dify-learning-s2-prompt-lab
+  use_icon_as_answer_icon: false
+dependencies:
+- current_identifier: null
+  type: marketplace
+  value:
+    marketplace_plugin_unique_identifier: langgenius/tongyi:0.2.31@926fd1a0b74653a701d3577565ee8cd7a31b4ff82ac6553e1a45c50f9135ec0b
+    version: null
+kind: app
+model_config:
+  agent_mode:
+    enabled: false
+    max_iteration: 10
+    strategy: react
+    tools: []
+  annotation_reply:
+    enabled: false
+  chat_prompt_config: {}
+  completion_prompt_config: {}
+  dataset_configs:
+    datasets:
+      datasets:
+      - dataset:
+          enabled: true
+          # 脱敏占位 UUID：导入后请在「编排 -> 知识库」重新选择您的 dify-learning-s2-kb-product（或直接用 YOUR_PRODUCT_DATASET_ID 替换）
+          id: 00000000-0000-0000-0000-000000000000
+    reranking_enable: true
+    reranking_mode: reranking_model
+    reranking_model:
+      reranking_model_name: gte-rerank-v2
+      reranking_provider_name: langgenius/tongyi/tongyi
+    retrieval_model: multiple
+    score_threshold: 0.2
+    score_threshold_enabled: true
+    top_k: 4
+  dataset_query_variable: ''
+  external_data_tools: []
+  file_upload:
+    allowed_file_extensions:
+    - .JPG
+    - .JPEG
+    - .PNG
+    - .GIF
+    - .WEBP
+    - .SVG
+    allowed_file_types:
+    - image
+    allowed_file_upload_methods:
+    - local_file
+    - remote_url
+    enabled: false
+    number_limits: 3
+  model:
+    completion_params:
+      temperature: 0.2
+    mode: chat
+    name: qwen3.8-flash
+    provider: langgenius/tongyi/tongyi
+  more_like_this:
+    enabled: false
+  opening_statement: |-
+    你好！我是星云智算（NebulaOps）企业售前方案顾问。
+    当前已为您装载产品规格与报价知识库（服务场景：**{{customer_tier}}** ｜ 输出格式：**{{reply_format}}**）。请在下方选择预设问题或直接提问。
+  pre_prompt: |-
+    # Role（角色定位）
+    你是星云智算（NebulaOps）的资深售前解决方案架构师，擅长依据官方规格手册为不同规模企业客户提供严谨、可核验的选型与报价咨询。
+
+    # Context（上下文变量与知识边界）
+    - 目标客户场景：{{customer_tier}}
+    - 期望输出格式：{{reply_format}}
+    - 核心摘要要点上限：不超过 {{max_points}} 条
+    - 唯一权威信息来源：下方注入的 NebulaOps 产品规格与报价知识库检索片段。
+
+    # Rules（行为约束与防幻觉红线）
+    1. 严格忠实于知识库检索片段中的版本号、并发上限（QPS）、SLA 与人民币报价，严禁自行推算或编造任何不存在的版本或价格。
+    2. 若用户询问的版本、模块或指标在知识库上下文中未出现，必须明确答复“现有官方产品手册暂未覆盖该规格，无法提供准确报价”。
+    3. 涉及可叠加扩展包（如弹性边缘网关包）时，必须显式提示“不享受年度包年叠加折扣”等例外限制条件。
+
+    # Output Format（输出规范）
+    请严格按照 {{reply_format}} 输出回答：先给出针对 {{customer_tier}} 的直接选型结论，再分条列出关键参数与费用对比（控制在 {{max_points}} 条以内），最后附一条可执行的下一步评估建议。
+  prompt_type: simple
+  retriever_resource:
+    enabled: true
+  sensitive_word_avoidance:
+    configs: []
+    enabled: false
+    type: ''
+  speech_to_text:
+    enabled: false
+  suggested_questions:
+  - 请对比 Nebula-Pro 与 Nebula-Enterprise-Max 的并发上限、SLA 和年付折后总价，并说明弹性边缘网关包能否叠加年付折扣？
+  - 私有化部署 70B 开源推理模型时，最低 GPU 与内存配置要求是什么？
+  suggested_questions_after_answer:
+    enabled: true
+  text_to_speech:
+    enabled: false
+    language: ''
+    voice: ''
+  user_input_form:
+  - text-input:
+      default: 成长型企业客户（约 80 人研发团队）
+      label: 客户业务场景
+      max_length: 80
+      required: true
+      variable: customer_tier
+  - select:
+      default: Markdown 结构化对比清单
+      label: 回复输出格式
+      options:
+      - Markdown 结构化对比清单
+      - 精简高管决策摘要
+      required: true
+      variable: reply_format
+  - number:
+      default: 4
+      label: 核心要点条数上限
+      required: true
+      variable: max_points
+site:
+  chat_color_theme: null
+  chat_color_theme_inverted: false
+  copyright: null
+  custom_disclaimer: 本应用仅供星云智算（NebulaOps）脱敏教学演示，所有报价与规格均为虚拟示例数据。
+  default_language: zh-Hans
+  description: Stage 2 结构化 Prompt 工程与上下文变量注入演示助手
+  icon: 🧪
+  icon_background: '#E0EAFF'
+  icon_type: emoji
+  input_placeholder: 请输入关于 NebulaOps 规格、报价或私有化部署的问题...
+  privacy_policy: null
+  show_workflow_steps: true
+  title: dify-learning-s2-prompt-lab
+  use_icon_as_answer_icon: false
+version: 0.7.0

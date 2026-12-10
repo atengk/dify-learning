@@ -5,8 +5,8 @@ prev:
   text: difyctl CLI 与 AI Agent 协同环境准备
   link: /01-foundations/04-difyctl-and-agent-setup
 next:
-  text: Stage 3 导读
-  link: /03-workflow/
+  text: 结构化 Prompt 工程与上下文变量设计
+  link: /02-prompt-and-rag/01-structured-prompt-and-variables
 ---
 
 # Stage 2 · Prompt 与 RAG 管线
@@ -30,7 +30,7 @@ next:
 
 | 序号 | 拟定章节主题 | 核心理论与实战重点 | 实测验证目标 | 当前状态 |
 | :--- | :--- | :--- | :--- | :--- |
-| `01` | 结构化 Prompt 工程与上下文变量设计 | 系统提示词结构化模板、变量注入、开场白、对话前提示与引用归属配置 | 提示词编排面板截图 + 实测输出对比 | <VpBadge type="warning" text="待实操验证" /> |
+| `01` | [结构化 Prompt 工程与上下文变量设计](./01-structured-prompt-and-variables.md) | 系统提示词结构化模板、变量注入、开场白、对话前提示与引用归属配置 | 提示词编排面板截图 + 实测输出对比 | <VpBadge type="success" text="已发布" /> |
 | `02` | 知识库索引模式与文档分段清洗实战 | 高质量索引 vs 经济索引、通用分段 vs 父子分段、清洗规则与文档格式预处理 | 知识库分段预览截图 + 召回片段对照 | <VpBadge type="warning" text="待实操验证" /> |
 | `03` | Dify 1.x Knowledge Pipeline 知识管线实战 | 可编排知识处理管道原理、自定义文档解析流、多数据源同步管线构建 | Knowledge Pipeline 画布实测截图 + `difyctl` 知识库查询 | <VpBadge type="warning" text="待实操验证" /> |
 | `04` | 混合检索、Rerank 重排与元数据过滤 | 向量检索 + 全文检索权重调优、Top-K / Score 阈值调参、Metadata 精确过滤策略 | 控制台召回测试（Retrieval Testing）对比截图 | <VpBadge type="warning" text="待实操验证" /> |
@@ -42,5 +42,6 @@ next:
 
 遵循 [ADR-0003 同构工程决策](../adr/0003-co-located-dsl-and-isolated-examples.md)，本阶段对应配套制品将在实测验证通过后按需创建：
 
-- **实景截图资产**：沉淀于本阶段同级 `./assets/` 目录，覆盖分段预览、管线画布与召回测试面板；
-- **应用编排定义 (DSL)**：规划归档于仓库根目录 `dsl/02-rag/`（经脱敏校验后入库可导入 YAML）。
+- **实景截图资产**：沉淀于本阶段同级 `./assets/` 目录，覆盖提示词编排、分段预览、管线画布与召回测试面板；
+- **应用编排定义 (DSL)**：归档于仓库根目录 `dsl/02-rag/`（已落地 `01-prompt-lab-chatbot.yml`，其余随后续篇目增量归档）；
+- **隔离语料与评测工程**：存放于仓库根目录 `examples/rag-corpus/`（提供脱敏企业语料、含噪文档夹具生成与 `/v1/datasets` 建库评测工具）。

@@ -2,8 +2,8 @@
 title: Stage 3 导读
 order: 0
 prev:
-  text: Stage 2 导读
-  link: /02-prompt-and-rag/
+  text: 结构化 Prompt 工程与上下文变量设计
+  link: /02-prompt-and-rag/01-structured-prompt-and-variables
 next:
   text: Stage 4 导读
   link: /04-agent-and-tools/
