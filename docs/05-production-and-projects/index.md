@@ -2,8 +2,8 @@
 title: Stage 5 导读
 order: 0
 prev:
-  text: 内置工具与自定义 OpenAPI（Swagger）工具实战
-  link: /04-agent-and-tools/02-custom-openapi-tools
+  text: Dify 1.x 插件生态架构与凭证治理
+  link: /04-agent-and-tools/03-plugin-architecture-and-credentials
 next: false
 ---
 

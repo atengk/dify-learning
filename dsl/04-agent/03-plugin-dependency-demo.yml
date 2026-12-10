@@ -1,0 +1,148 @@
+app:
+  description: Dify Learning Stage 4 第 3 篇依赖检查演示工作流：使用 Marketplace 官方零密钥工具插件 langgenius/json_process
+    解析 NebulaOps JSON 告警负载，用于演练缺失依赖探测与 CLI 自动补装。
+  icon: 🧩
+  icon_background: '#FEF3C7'
+  icon_type: emoji
+  mode: workflow
+  name: dify-learning-s4-plugin-dep-demo
+  use_icon_as_answer_icon: false
+dependencies:
+- current_identifier: null
+  type: marketplace
+  value:
+    marketplace_plugin_unique_identifier: langgenius/json_process:0.0.14@954445b9475e3fab599d4970dbedc8a09e8ea949724dc59e5868929b2690e868
+    version: null
+kind: app
+site:
+  chat_color_theme: null
+  chat_color_theme_inverted: false
+  copyright: null
+  custom_disclaimer: ''
+  default_language: zh-Hans
+  description: null
+  icon: 🧩
+  icon_background: '#FEF3C7'
+  icon_type: emoji
+  input_placeholder: null
+  privacy_policy: null
+  show_workflow_steps: true
+  title: dify-learning-s4-plugin-dep-demo
+  use_icon_as_answer_icon: false
+version: 0.7.0
+workflow:
+  conversation_variables: []
+  environment_variables: []
+  features:
+    file_upload: {}
+    retriever_resource:
+      enabled: false
+    sensitive_word_avoidance:
+      enabled: false
+    text_to_speech:
+      enabled: false
+      language: ''
+      voice: ''
+  graph:
+    edges:
+    - id: e-start-json
+      source: '1763000001001'
+      sourceHandle: source
+      target: '1763000001002'
+      targetHandle: target
+      type: custom
+    - id: e-json-end
+      source: '1763000001002'
+      sourceHandle: source
+      target: '1763000001003'
+      targetHandle: target
+      type: custom
+    nodes:
+    - data:
+        title: 开始
+        type: start
+        variables:
+        - allowed_file_extensions: []
+          allowed_file_types: []
+          allowed_file_upload_methods: []
+          default: '{service:gpu-scheduler,region:cn-east-1,health:healthy,oncall:{primary:林致远,channel:#nebulaops-gpu-sre},metrics:{error_rate_pct:0.04,latency_p95_ms:42}}'
+          description: 待解析的 NebulaOps 告警 JSON 字符串
+          hide: false
+          json_schema: null
+          label: 原始 JSON 负载
+          max_length: 4000
+          options: []
+          required: true
+          type: paragraph
+          variable: raw_payload
+        - allowed_file_extensions: []
+          allowed_file_types: []
+          allowed_file_upload_methods: []
+          default: $.oncall.primary
+          description: JSONPath 提取路径（如 $.oncall.primary）
+          hide: false
+          json_schema: null
+          label: JSONPath 表达式
+          max_length: 200
+          options: []
+          required: true
+          type: text-input
+          variable: json_filter
+      id: '1763000001001'
+      position:
+        x: 80
+        y: 220
+      sourcePosition: right
+      targetPosition: left
+      type: custom
+    - data:
+        desc: 调用 langgenius/json_process:0.0.14 提取指定 JSONPath 字段
+        is_team_authorization: true
+        output_schema: null
+        paramSchemas: []
+        plugin_id: langgenius/json_process
+        plugin_unique_identifier: langgenius/json_process:0.0.14@954445b9475e3fab599d4970dbedc8a09e8ea949724dc59e5868929b2690e868
+        provider_id: langgenius/json_process/json_process
+        provider_name: langgenius/json_process/json_process
+        provider_type: builtin
+        selected: false
+        title: JSON 解析
+        tool_configurations:
+          ensure_ascii:
+            type: constant
+            value: false
+        tool_label: JSON 解析
+        tool_name: parse
+        tool_node_version: '2'
+        tool_parameters:
+          content:
+            type: mixed
+            value: '{{#1763000001001.raw_payload#}}'
+          json_filter:
+            type: mixed
+            value: '{{#1763000001001.json_filter#}}'
+        type: tool
+      id: '1763000001002'
+      position:
+        x: 420
+        y: 220
+      sourcePosition: right
+      targetPosition: left
+      type: custom
+    - data:
+        outputs:
+        - value_selector:
+          - '1763000001002'
+          - text
+          value_type: string
+          variable: parsed_text
+        title: 结束
+        type: end
+      id: '1763000001003'
+      position:
+        x: 760
+        y: 220
+      sourcePosition: right
+      targetPosition: left
+      type: custom
+  rag_pipeline_variables: []
