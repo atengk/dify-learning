@@ -1,0 +1,134 @@
+app:
+  description: Dify Learning Stage 4 第 1 篇经典智能体示例：结合内置时间与代码解释器工具演示 agent-chat 能力覆盖机制与
+    max_iteration 护栏。
+  icon: 🤖
+  icon_background: '#E8F5E9'
+  icon_type: emoji
+  mode: agent-chat
+  name: dify-learning-s4-agent-classic
+  use_icon_as_answer_icon: false
+dependencies:
+- current_identifier: null
+  type: marketplace
+  value:
+    marketplace_plugin_unique_identifier: langgenius/tongyi:0.2.32@94075e6b5c308b9d22de4e2aea82182f219026ffea2f7622b98b992b60e86426
+    version: null
+kind: app
+model_config:
+  agent_mode:
+    enabled: true
+    max_iteration: 5
+    strategy: react
+    tools:
+    - enabled: true
+      isDeleted: false
+      notAuthor: false
+      provider_id: time
+      provider_name: time
+      provider_type: builtin
+      tool_label: 获取当前时间
+      tool_name: current_time
+      tool_parameters:
+        format: '%Y-%m-%d %H:%M:%S'
+        timezone: Asia/Shanghai
+    - enabled: true
+      isDeleted: false
+      notAuthor: false
+      provider_id: time
+      provider_name: time
+      provider_type: builtin
+      tool_label: 时区转换
+      tool_name: timezone_conversion
+      tool_parameters:
+        current_time: ''
+        current_timezone: Asia/Shanghai
+        target_timezone: UTC
+    - enabled: true
+      isDeleted: false
+      notAuthor: false
+      provider_id: code
+      provider_name: code
+      provider_type: builtin
+      tool_label: 代码解释器
+      tool_name: simple_code
+      tool_parameters:
+        code: ''
+        language: python3
+  annotation_reply:
+    enabled: false
+  chat_prompt_config: {}
+  completion_prompt_config: {}
+  dataset_configs:
+    datasets:
+      datasets: []
+    reranking_enable: false
+    retrieval_model: multiple
+    top_k: 4
+  dataset_query_variable: ''
+  external_data_tools: []
+  file_upload:
+    allowed_file_extensions: []
+    allowed_file_types: []
+    allowed_file_upload_methods:
+    - local_file
+    - remote_url
+    enabled: false
+    number_limits: 3
+  model:
+    completion_params:
+      temperature: 0.2
+    mode: chat
+    name: qwen3.8-flash
+    provider: langgenius/tongyi/tongyi
+  more_like_this:
+    enabled: false
+  opening_statement: '你好！我是 **NebulaOps 值班算力助手**（经典 `agent-chat` 模式，已配置 `max_iteration=5`）。
+
+    我可以调用时间查询、跨时区换算与代码解释器工具，协助完成值班窗口核验与 SLA 指标精确核算。'
+  pre_prompt: '# Role
+
+    你是星云智算（NebulaOps）的 SRE 值班助理。
+
+
+    # Rules
+
+    1. 涉及当前时间或跨时区转换时，必须先调用 `current_time` 与 `timezone_conversion` 工具，严禁凭空猜测时间。
+
+    2. 涉及可用率 SLA、停机占比或数值百分比计算时，必须调用 `simple_code` 工具执行 Python 精确计算，严禁口算心算。
+
+    3. 按严谨、结构化的中文给出最终答复，列出各工具实测依据。'
+  prompt_type: simple
+  retriever_resource:
+    enabled: false
+  sensitive_word_avoidance:
+    configs: []
+    enabled: false
+    type: ''
+  speech_to_text:
+    enabled: false
+  suggested_questions:
+  - 请查询当前 Asia/Shanghai 时间并换算成 UTC 与 America/New_York，再调用代码解释器计算本月停机 43 分钟（按 30 天共
+    43200 分钟计）对应的实际可用率 SLA（保留 4 位小数）。
+  suggested_questions_after_answer:
+    enabled: false
+  text_to_speech:
+    enabled: false
+    language: ''
+    voice: ''
+  user_input_form: []
+site:
+  chat_color_theme: null
+  chat_color_theme_inverted: false
+  copyright: null
+  custom_disclaimer: ''
+  default_language: zh-Hans
+  description: null
+  icon: 🤖
+  icon_background: '#E8F5E9'
+  icon_type: emoji
+  input_placeholder: null
+  privacy_policy: null
+  show_workflow_steps: true
+  title: dify-learning-s4-agent-classic
+  use_icon_as_answer_icon: false
+version: 0.7.0

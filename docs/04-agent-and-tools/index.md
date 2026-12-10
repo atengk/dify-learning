@@ -5,8 +5,8 @@ prev:
   text: difyctl 单节点调试、草稿测试与 DSL 版本管理
   link: /03-workflow/06-difyctl-debug-and-release
 next:
-  text: Stage 5 导读
-  link: /05-production-and-projects/
+  text: Agent 推理策略深度拆解（Function Calling vs ReAct）
+  link: /04-agent-and-tools/01-agent-reasoning-strategies
 ---
 
 # Stage 4 · Agent 与工具生态
@@ -30,7 +30,7 @@ next:
 
 | 序号 | 拟定章节主题 | 核心理论与实战重点 | 实测验证目标 | 当前状态 |
 | :--- | :--- | :--- | :--- | :--- |
-| `01` | Agent 推理策略深度拆解（Function Calling vs ReAct） | `agent-chat` 强制能力覆盖机制、`langgenius/agent` 策略节点双轨对照、`max_iteration` 控制与 `Agents (BETA)` 边界 | 推理步骤追踪（Thought / Action）实景截图与双模板导出 | <VpBadge type="warning" text="待实操验证" /> |
+| `01` | [Agent 推理策略深度拆解（Function Calling vs ReAct）](./01-agent-reasoning-strategies.md) | `agent-chat` 强制能力覆盖机制、`langgenius/agent` 策略节点双轨对照、`max_iteration` 控制与 `Agents (BETA)` 边界 | 推理步骤追踪（Thought / Action）实景截图与双模板导出 | <VpBadge type="success" text="已发布" /> |
 | `02` | 内置工具与自定义 OpenAPI（Swagger）工具实战 | 内置 `time` 工具 + OpenAPI 3.1 Schema 规范、`api_key_header`（Custom / Bearer）与 `api_key_query` 双鉴权及 `ssrf_proxy` 策略 | 联调独立 FastAPI 服务并截取工具测试与多步调用结果 | <VpBadge type="warning" text="待实操验证" /> |
 | `03` | Dify 1.x 插件生态架构与凭证治理 | `plugin_daemon` 架构、Marketplace 安装、控制台与 `difyctl` 双路径凭证校验、`check console_app dependency` 排查 | `langgenius/json_process` 依赖修复闭环与凭据校验拦截实测 | <VpBadge type="warning" text="待实操验证" /> |
 | `04` | MCP（Model Context Protocol）服务端与工具集成 | 原生双向 MCP：Streamable HTTP / SSE 接入与 Dify 工作流暴露为 `/mcp/server/<server_code>/mcp` 端点 | 实跑 Python MCP Server、控制台工具调用截图与外部验收脚本 | <VpBadge type="warning" text="待实操验证" /> |

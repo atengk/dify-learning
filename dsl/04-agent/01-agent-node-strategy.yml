@@ -1,0 +1,299 @@
+app:
+  description: Dify Learning Stage 4 第 1 篇工作流对比模板：在同一画布并行运行官方 langgenius/agent 策略插件的
+    FunctionCalling 与 ReAct 两条推理路径，对照思维链与工具调用轨迹。
+  icon: 🧠
+  icon_background: '#EDE9FE'
+  icon_type: emoji
+  mode: workflow
+  name: dify-learning-s4-agent-strategy
+  use_icon_as_answer_icon: false
+dependencies:
+- current_identifier: null
+  type: marketplace
+  value:
+    marketplace_plugin_unique_identifier: langgenius/agent:0.0.52@3642f03f1c6316f3f9129fe483213bb80345923962ec3e53a6ba311fdd8d9b6f
+    version: null
+kind: app
+site:
+  chat_color_theme: null
+  chat_color_theme_inverted: false
+  copyright: null
+  custom_disclaimer: ''
+  default_language: zh-Hans
+  description: null
+  icon: 🧠
+  icon_background: '#EDE9FE'
+  icon_type: emoji
+  input_placeholder: null
+  privacy_policy: null
+  show_workflow_steps: true
+  title: dify-learning-s4-agent-strategy
+  use_icon_as_answer_icon: false
+version: 0.7.0
+workflow:
+  conversation_variables: []
+  environment_variables: []
+  features:
+    file_upload: {}
+    retriever_resource:
+      enabled: false
+    sensitive_word_avoidance:
+      enabled: false
+    text_to_speech:
+      enabled: false
+      language: ''
+      voice: ''
+  graph:
+    edges:
+    - id: e-start-fc
+      source: '1762000001001'
+      sourceHandle: source
+      target: '1762000001002'
+      targetHandle: target
+      type: custom
+    - id: e-start-react
+      source: '1762000001001'
+      sourceHandle: source
+      target: '1762000001003'
+      targetHandle: target
+      type: custom
+    - id: e-fc-end
+      source: '1762000001002'
+      sourceHandle: source
+      target: '1762000001004'
+      targetHandle: target
+      type: custom
+    - id: e-react-end
+      source: '1762000001003'
+      sourceHandle: source
+      target: '1762000001004'
+      targetHandle: target
+      type: custom
+    nodes:
+    - data:
+        title: 开始
+        type: start
+        variables:
+        - allowed_file_extensions: []
+          allowed_file_types: []
+          allowed_file_upload_methods: []
+          default: 请查询当前时间（注意工具返回时区并换算成 Asia/Shanghai 与 UTC 时间），再用代码解释器计算：若节点每小时处理
+            1280 次推理请求，连续 24 小时共处理多少次请求？其中失败 192 次时成功率是多少（按百分比保留 3 位小数，例如 99.375%）？
+          description: 待由两种 Agent 推理策略并行求解的值班计算与时间核对任务
+          hide: false
+          json_schema: null
+          label: 运维评估任务
+          max_length: 2000
+          options: []
+          required: true
+          type: paragraph
+          variable: task_query
+      id: '1762000001001'
+      position:
+        x: 60
+        y: 260
+      sourcePosition: right
+      targetPosition: left
+      type: custom
+    - data:
+        agent_parameters:
+          instruction:
+            type: mixed
+            value: '你是 NebulaOps 值班运维助手。请严格遵循：
+
+              1. 涉及时间查询与跨时区换算时，必须调用 `current_time` 与 `timezone_conversion` 工具。
+
+              2. 涉及数值运算或成功率统计时，必须调用 `simple_code` 工具执行 Python 计算，严禁口算。
+
+              3. 用简洁中文输出结论并列出工具实测数据。
+
+              '
+          maximum_iterations:
+            type: constant
+            value: 5
+          model:
+            type: constant
+            value:
+              completion_params:
+                temperature: 0.2
+              mode: chat
+              model: qwen3.8-flash
+              model_type: llm
+              provider: langgenius/tongyi/tongyi
+          query:
+            type: mixed
+            value: '{{#1762000001001.task_query#}}'
+          tools:
+            type: constant
+            value:
+            - enabled: true
+              parameters: {}
+              provider_name: time
+              settings:
+                format:
+                  type: constant
+                  value: '%Y-%m-%d %H:%M:%S %Z'
+                timezone:
+                  type: constant
+                  value: Asia/Shanghai
+              tool_label: 获取当前时间
+              tool_name: current_time
+              type: builtin
+            - enabled: true
+              parameters:
+                current_time:
+                  auto: 1
+                  value: null
+                current_timezone:
+                  auto: 1
+                  value: null
+                target_timezone:
+                  auto: 1
+                  value: null
+              provider_name: time
+              settings: {}
+              tool_label: 时区转换
+              tool_name: timezone_conversion
+              type: builtin
+            - enabled: true
+              parameters:
+                code:
+                  auto: 1
+                  value: null
+                language:
+                  auto: 1
+                  value: null
+              provider_name: code
+              settings: {}
+              tool_label: 代码解释器
+              tool_name: simple_code
+              type: builtin
+        agent_strategy_label: FunctionCalling
+        agent_strategy_name: function_calling
+        agent_strategy_provider_name: langgenius/agent/agent
+        desc: 使用模型原生工具调用协议并行/结构化触发内置工具
+        output_schema: null
+        plugin_unique_identifier: langgenius/agent:0.0.52@3642f03f1c6316f3f9129fe483213bb80345923962ec3e53a6ba311fdd8d9b6f
+        title: FunctionCalling 智能体
+        tool_node_version: '2'
+        type: agent
+        version: '1'
+      id: '1762000001002'
+      position:
+        x: 380
+        y: 100
+      sourcePosition: right
+      targetPosition: left
+      type: custom
+    - data:
+        agent_parameters:
+          instruction:
+            type: mixed
+            value: '你是 NebulaOps 值班运维助手。请严格遵循：
+
+              1. 涉及时间查询与跨时区换算时，必须调用 `current_time` 与 `timezone_conversion` 工具。
+
+              2. 涉及数值运算或成功率统计时，必须调用 `simple_code` 工具执行 Python 计算，严禁口算。
+
+              3. 用简洁中文输出结论并列出工具实测数据。
+
+              '
+          maximum_iterations:
+            type: constant
+            value: 5
+          model:
+            type: constant
+            value:
+              completion_params:
+                temperature: 0.2
+              mode: chat
+              model: qwen3.8-flash
+              model_type: llm
+              provider: langgenius/tongyi/tongyi
+          query:
+            type: mixed
+            value: '{{#1762000001001.task_query#}}'
+          tools:
+            type: constant
+            value:
+            - enabled: true
+              parameters: {}
+              provider_name: time
+              settings:
+                format:
+                  type: constant
+                  value: '%Y-%m-%d %H:%M:%S %Z'
+                timezone:
+                  type: constant
+                  value: Asia/Shanghai
+              tool_label: 获取当前时间
+              tool_name: current_time
+              type: builtin
+            - enabled: true
+              parameters:
+                current_time:
+                  auto: 1
+                  value: null
+                current_timezone:
+                  auto: 1
+                  value: null
+                target_timezone:
+                  auto: 1
+                  value: null
+              provider_name: time
+              settings: {}
+              tool_label: 时区转换
+              tool_name: timezone_conversion
+              type: builtin
+            - enabled: true
+              parameters:
+                code:
+                  auto: 1
+                  value: null
+                language:
+                  auto: 1
+                  value: null
+              provider_name: code
+              settings: {}
+              tool_label: 代码解释器
+              tool_name: simple_code
+              type: builtin
+        agent_strategy_label: ReAct
+        agent_strategy_name: ReAct
+        agent_strategy_provider_name: langgenius/agent/agent
+        desc: 显式锁定文本 Thought/Action/Observation 循环策略
+        output_schema: null
+        plugin_unique_identifier: langgenius/agent:0.0.52@3642f03f1c6316f3f9129fe483213bb80345923962ec3e53a6ba311fdd8d9b6f
+        title: ReAct 智能体
+        tool_node_version: '2'
+        type: agent
+        version: '1'
+      id: '1762000001003'
+      position:
+        x: 380
+        y: 380
+      sourcePosition: right
+      targetPosition: left
+      type: custom
+    - data:
+        outputs:
+        - value_selector:
+          - '1762000001002'
+          - text
+          value_type: string
+          variable: fc_result
+        - value_selector:
+          - '1762000001003'
+          - text
+          value_type: string
+          variable: react_result
+        title: 结束
+        type: end
+      id: '1762000001004'
+      position:
+        x: 720
+        y: 260
+      sourcePosition: right
+      targetPosition: left
+      type: custom
+  rag_pipeline_variables: []

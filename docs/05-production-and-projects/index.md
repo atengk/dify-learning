@@ -2,8 +2,8 @@
 title: Stage 5 导读
 order: 0
 prev:
-  text: Stage 4 导读
-  link: /04-agent-and-tools/
+  text: Agent 推理策略深度拆解（Function Calling vs ReAct）
+  link: /04-agent-and-tools/01-agent-reasoning-strategies
 next: false
 ---
 
