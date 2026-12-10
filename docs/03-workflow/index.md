@@ -2,8 +2,8 @@
 title: Stage 3 导读
 order: 0
 prev:
-  text: 知识库索引模式与文档分段清洗实战
-  link: /02-prompt-and-rag/02-indexing-and-chunking
+  text: Dify 1.x Knowledge Pipeline 知识管线实战
+  link: /02-prompt-and-rag/03-knowledge-pipeline
 next:
   text: Stage 4 导读
   link: /04-agent-and-tools/

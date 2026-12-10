@@ -1,0 +1,503 @@
+dependencies:
+- current_identifier: null
+  type: marketplace
+  value:
+    marketplace_plugin_unique_identifier: langgenius/tongyi:0.2.31@926fd1a0b74653a701d3577565ee8cd7a31b4ff82ac6553e1a45c50f9135ec0b
+    version: null
+- current_identifier: null
+  type: marketplace
+  value:
+    marketplace_plugin_unique_identifier: langgenius/parentchild_chunker:0.0.16@4f4f143138b5b2c5db0002e55f96abc346e03d81b78ac32a5d343c24b2aa09a5
+    version: null
+kind: rag_pipeline
+rag_pipeline:
+  description: ''
+  icon: 📙
+  icon_background: '#FFF4ED'
+  icon_type: emoji
+  icon_url: null
+  name: dify-learning-s2-pipeline
+version: 0.1.0
+workflow:
+  conversation_variables: []
+  environment_variables: []
+  features: {}
+  graph:
+    edges:
+    - data:
+        isInIteration: false
+        isInLoop: false
+        sourceType: datasource
+        targetType: if-else
+      id: 1760000001001-source-1760000001002-target
+      source: '1760000001001'
+      sourceHandle: source
+      target: '1760000001002'
+      targetHandle: target
+      type: custom
+      zIndex: 0
+    - data:
+        isInIteration: false
+        isInLoop: false
+        sourceType: if-else
+        targetType: document-extractor
+      id: 1760000001002-true-1760000001003-target
+      source: '1760000001002'
+      sourceHandle: 'true'
+      target: '1760000001003'
+      targetHandle: target
+      type: custom
+      zIndex: 0
+    - data:
+        isInIteration: false
+        isInLoop: false
+        sourceType: document-extractor
+        targetType: code
+      id: 1760000001003-source-1760000001004-target
+      source: '1760000001003'
+      sourceHandle: source
+      target: '1760000001004'
+      targetHandle: target
+      type: custom
+      zIndex: 0
+    - data:
+        isInIteration: false
+        isInLoop: false
+        sourceType: code
+        targetType: variable-aggregator
+      id: 1760000001004-source-1760000001006-target
+      source: '1760000001004'
+      sourceHandle: source
+      target: '1760000001006'
+      targetHandle: target
+      type: custom
+      zIndex: 0
+    - data:
+        isInIteration: false
+        isInLoop: false
+        sourceType: if-else
+        targetType: document-extractor
+      id: 1760000001002-false-1760000001005-target
+      source: '1760000001002'
+      sourceHandle: 'false'
+      target: '1760000001005'
+      targetHandle: target
+      type: custom
+      zIndex: 0
+    - data:
+        isInIteration: false
+        isInLoop: false
+        sourceType: document-extractor
+        targetType: variable-aggregator
+      id: 1760000001005-source-1760000001006-target
+      source: '1760000001005'
+      sourceHandle: source
+      target: '1760000001006'
+      targetHandle: target
+      type: custom
+      zIndex: 0
+    - data:
+        isInIteration: false
+        isInLoop: false
+        sourceType: variable-aggregator
+        targetType: tool
+      id: 1760000001006-source-1760000001007-target
+      source: '1760000001006'
+      sourceHandle: source
+      target: '1760000001007'
+      targetHandle: target
+      type: custom
+      zIndex: 0
+    - data:
+        isInIteration: false
+        isInLoop: false
+        sourceType: tool
+        targetType: knowledge-index
+      id: 1760000001007-source-knowledgeBase-target
+      source: '1760000001007'
+      sourceHandle: source
+      target: knowledgeBase
+      targetHandle: target
+      type: custom
+      zIndex: 0
+    nodes:
+    - data:
+        datasource_configurations: {}
+        datasource_label: File
+        datasource_name: upload-file
+        datasource_parameters: {}
+        fileExtensions:
+        - txt
+        - markdown
+        - mdx
+        - pdf
+        - html
+        - docx
+        - csv
+        - md
+        plugin_id: langgenius/file
+        plugin_unique_identifier: langgenius/file:0.0.1@dify
+        provider_name: file
+        provider_type: local_file
+        selected: false
+        title: File (多格式本地上传)
+        type: datasource
+      height: 52
+      id: '1760000001001'
+      position:
+        x: 0
+        y: 101
+      positionAbsolute:
+        x: 0
+        y: 101
+      sourcePosition: right
+      targetPosition: left
+      type: custom
+      width: 242
+      zIndex: 0
+    - data:
+        cases:
+        - case_id: 'true'
+          conditions:
+          - comparison_operator: is
+            id: cond_is_pdf
+            value: .pdf
+            varType: string
+            variable_selector:
+            - '1760000001001'
+            - file
+            - extension
+          id: 'true'
+          logical_operator: or
+        selected: false
+        title: 按扩展名分流
+        type: if-else
+      height: 148
+      id: '1760000001002'
+      position:
+        x: 342
+        y: 53
+      positionAbsolute:
+        x: 342
+        y: 53
+      sourcePosition: right
+      targetPosition: left
+      type: custom
+      width: 242
+      zIndex: 0
+    - data:
+        is_array_file: false
+        selected: false
+        title: 文档提取器 (PDF 文本抽取)
+        type: document-extractor
+        variable_selector:
+        - '1760000001001'
+        - file
+      height: 104
+      id: '1760000001003'
+      position:
+        x: 704
+        y: 0
+      positionAbsolute:
+        x: 704
+        y: 0
+      sourcePosition: right
+      targetPosition: left
+      type: custom
+      width: 242
+      zIndex: 0
+    - data:
+        code: "import re\n\ndef main(raw_text: str) -> dict:\n    text = raw_text.replace('\\\
+          r\\n', '\\n')\n    # Remove both standalone and line-merged PDF watermarks\
+          \ and page footers\n    text = re.sub(r'[ \\t]*NEBULAOPS INTERNAL AUDIT\
+          \ DRAFT // DO NOT REDISTRIBUTE[ \\t]*', '\\n', text)\n    text = re.sub(r'[\
+          \ \\t]*Confidential - Page\\s*\\d+[^\\n]*', '', text)\n    # Collapse redundant\
+          \ blank lines while preserving section breaks\n    text = re.sub(r'[ \\\
+          t]+\\n', '\\n', text)\n    text = re.sub(r'\\n{3,}', '\\n\\n', text).strip()\n\
+          \    return {'cleaned_text': text}"
+        code_language: python3
+        outputs:
+          cleaned_text:
+            children: null
+            type: string
+        selected: false
+        title: PDF 水印页眉正则清洗
+        type: code
+        variables:
+        - value_selector:
+          - '1760000001003'
+          - text
+          variable: raw_text
+      height: 52
+      id: '1760000001004'
+      position:
+        x: 1046
+        y: 26
+      positionAbsolute:
+        x: 1046
+        y: 26
+      sourcePosition: right
+      targetPosition: left
+      type: custom
+      width: 242
+      zIndex: 0
+    - data:
+        is_array_file: false
+        selected: false
+        title: 文档提取器 (MD/DOCX 抽取)
+        type: document-extractor
+        variable_selector:
+        - '1760000001001'
+        - file
+      height: 104
+      id: '1760000001005'
+      position:
+        x: 1046
+        y: 158
+      positionAbsolute:
+        x: 1046
+        y: 158
+      sourcePosition: right
+      targetPosition: left
+      type: custom
+      width: 242
+      zIndex: 0
+    - data:
+        output_type: string
+        selected: false
+        title: 清洗文本聚合器
+        type: variable-aggregator
+        variables:
+        - - '1760000001004'
+          - cleaned_text
+        - - '1760000001005'
+          - text
+      height: 134
+      id: '1760000001006'
+      position:
+        x: 1408
+        y: 60
+      positionAbsolute:
+        x: 1408
+        y: 60
+      sourcePosition: right
+      targetPosition: left
+      type: custom
+      width: 242
+      zIndex: 0
+    - data:
+        is_team_authorization: true
+        plugin_id: langgenius/parentchild_chunker
+        plugin_unique_identifier: langgenius/parentchild_chunker:0.0.16@4f4f143138b5b2c5db0002e55f96abc346e03d81b78ac32a5d343c24b2aa09a5
+        provider_id: langgenius/parentchild_chunker/parentchild_chunker
+        provider_name: langgenius/parentchild_chunker/parentchild_chunker
+        provider_type: builtin
+        selected: false
+        title: 父子文本分块 (章节聚合)
+        tool_configurations: {}
+        tool_description: 将文档处理为父子分块结构
+        tool_label: 父子文本分块
+        tool_name: parentchild_chunker
+        tool_node_version: '2'
+        tool_parameters:
+          input_text:
+            type: mixed
+            value: '{{#1760000001006.output#}}'
+          max_length:
+            type: variable
+            value:
+            - rag
+            - shared
+            - parent_length
+          parent_mode:
+            type: variable
+            value:
+            - rag
+            - shared
+            - parent_mode
+          remove_extra_spaces:
+            type: variable
+            value:
+            - rag
+            - shared
+            - remove_extra_spaces
+          remove_urls_emails:
+            type: variable
+            value:
+            - rag
+            - shared
+            - remove_urls_emails
+          separator:
+            type: mixed
+            value: '{{#rag.shared.parent_delimiter#}}'
+          subchunk_max_length:
+            type: variable
+            value:
+            - rag
+            - shared
+            - child_length
+          subchunk_separator:
+            type: mixed
+            value: '{{#rag.shared.child_delimiter#}}'
+        type: tool
+      height: 52
+      id: '1760000001007'
+      position:
+        x: 1750
+        y: 101
+      positionAbsolute:
+        x: 1750
+        y: 101
+      sourcePosition: right
+      targetPosition: left
+      type: custom
+      width: 242
+      zIndex: 0
+    - data:
+        chunk_structure: hierarchical_model
+        embedding_model: text-embedding-v4
+        embedding_model_provider: langgenius/tongyi/tongyi
+        index_chunk_variable_selector:
+        - '1760000001007'
+        - result
+        indexing_technique: high_quality
+        keyword_number: 10
+        retrieval_model:
+          reranking_enable: true
+          reranking_mode: reranking_model
+          reranking_model:
+            reranking_model_name: gte-rerank-v2
+            reranking_provider_name: langgenius/tongyi/tongyi
+          score_threshold: 0.5
+          score_threshold_enabled: false
+          search_method: hybrid_search
+          top_k: 3
+          weights: null
+        selected: false
+        title: 知识库写入 (通义向量+重排)
+        type: knowledge-index
+      height: 166
+      id: knowledgeBase
+      position:
+        x: 2092
+        y: 44
+      positionAbsolute:
+        x: 2092
+        y: 44
+      sourcePosition: right
+      targetPosition: left
+      type: custom
+      width: 242
+      zIndex: 0
+    viewport:
+      x: -698.0590480641895
+      y: 381.9342525512192
+      zoom: 0.5359507673132352
+  rag_pipeline_variables:
+  - allowed_file_extensions: []
+    allowed_file_types: []
+    allowed_file_upload_methods: []
+    belong_to_node_id: shared
+    default_value: paragraph
+    description: ''
+    label: 父块模式 (Parent Mode)
+    max_length: 48
+    options:
+    - paragraph
+    - full_doc
+    placeholder: ''
+    required: true
+    tooltips: 按分隔符拆分段落或整篇文档作为父块
+    type: select
+    unit: ''
+    variable: parent_mode
+  - allowed_file_extensions: []
+    allowed_file_types: []
+    allowed_file_upload_methods: []
+    belong_to_node_id: shared
+    default_value: '\n## '
+    description: ''
+    label: 父块分隔符 (Parent Delimiter)
+    max_length: 48
+    options: []
+    placeholder: ''
+    required: false
+    tooltips: 按二级标题边界聚合完整章节，避免表格和规格表被截断
+    type: text-input
+    unit: ''
+    variable: parent_delimiter
+  - allowed_file_extensions: []
+    allowed_file_types: []
+    allowed_file_upload_methods: []
+    belong_to_node_id: shared
+    default_value: 2048
+    description: ''
+    label: 最大父块长度
+    max_length: 48
+    options: []
+    placeholder: ''
+    required: true
+    tooltips: ''
+    type: number
+    unit: tokens
+    variable: parent_length
+  - allowed_file_extensions: []
+    allowed_file_types: []
+    allowed_file_upload_methods: []
+    belong_to_node_id: shared
+    default_value: \n
+    description: ''
+    label: 子块分隔符
+    max_length: 48
+    options: []
+    placeholder: ''
+    required: true
+    tooltips: ''
+    type: text-input
+    unit: ''
+    variable: child_delimiter
+  - allowed_file_extensions: []
+    allowed_file_types: []
+    allowed_file_upload_methods: []
+    belong_to_node_id: shared
+    default_value: 200
+    description: ''
+    label: 最大子块长度
+    max_length: 48
+    options: []
+    placeholder: ''
+    required: true
+    tooltips: ''
+    type: number
+    unit: tokens
+    variable: child_length
+  - allowed_file_extensions: []
+    allowed_file_types: []
+    allowed_file_upload_methods: []
+    belong_to_node_id: shared
+    default_value: true
+    description: ''
+    label: 替换连续空格、换行符和制表符
+    max_length: 48
+    options: []
+    placeholder: ''
+    required: false
+    tooltips: ''
+    type: checkbox
+    unit: ''
+    variable: remove_extra_spaces
+  - allowed_file_extensions: []
+    allowed_file_types: []
+    allowed_file_upload_methods: []
+    belong_to_node_id: shared
+    default_value: false
+    description: ''
+    label: 删除所有 URL 和电子邮件地址
+    max_length: 48
+    options: []
+    placeholder: ''
+    required: false
+    tooltips: ''
+    type: checkbox
+    unit: ''
+    variable: remove_urls_emails

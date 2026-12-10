@@ -5,8 +5,8 @@ prev:
   text: 结构化 Prompt 工程与上下文变量设计
   link: /02-prompt-and-rag/01-structured-prompt-and-variables
 next:
-  text: Stage 3 导读
-  link: /03-workflow/
+  text: Dify 1.x Knowledge Pipeline 知识管线实战
+  link: /02-prompt-and-rag/03-knowledge-pipeline
 ---
 
 # 知识库索引模式与文档分段清洗实战
@@ -247,4 +247,4 @@ with httpx.Client(base_url=DIFY_CONSOLE_URL, timeout=15.0) as client:
 
 至此，我们已经通过真实数据摸清了 **索引模式（高质量 vs 经济）**、**分段形态（通用 vs 父子 + 章节分隔符调优）** 与 **文本预处理清洗边界** 对召回上下限的决定性影响，把“能不能找到、找得全不全”这道入库前置关卡彻底跑通。
 
-> 下一篇我们将暂时沿着阶段跨页导航先预览 [Stage 3 导读](../03-workflow/index.md)（随着 Stage 2 第 3 篇《Knowledge Pipeline：多格式入库、自定义清洗与流水线实战》完成实测后，此处将顺次衔接）。
+> 下一篇我们将进入 [Dify 1.x Knowledge Pipeline 知识管线实战](./03-knowledge-pipeline.md)，把这里手工调试出的“扩展名分流 + PDF 去噪 + 父子分段规则”固化为一条可调试、可发布、可导出复用的自动化数据管线。
