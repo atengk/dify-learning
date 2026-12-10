@@ -34,7 +34,7 @@ next:
 | `02` | [内置工具与自定义 OpenAPI（Swagger）工具实战](./02-custom-openapi-tools.md) | 内置 `time` 工具 + OpenAPI 3.1 Schema 规范、`api_key_header`（Custom / Bearer）与 `api_key_query` 双鉴权及 `ssrf_proxy` 策略 | 联调独立 FastAPI 服务并截取工具测试与多步调用结果 | <VpBadge type="success" text="已发布" /> |
 | `03` | [Dify 1.x 插件生态架构与凭证治理](./03-plugin-architecture-and-credentials.md) | `plugin_daemon` 架构、Marketplace 安装、控制台与 `difyctl` 双路径凭证校验、`check console_app dependency` 排查 | `langgenius/json_process` 依赖修复闭环与凭据校验拦截实测 | <VpBadge type="success" text="已发布" /> |
 | `04` | [MCP（Model Context Protocol）服务端与工具集成](./04-mcp-integration.md) | 原生双向 MCP：Streamable HTTP / SSE 接入与 Dify 工作流暴露为 `/mcp/server/<server_code>/mcp` 端点 | 实跑 Python MCP Server、控制台工具调用截图与外部验收脚本 | <VpBadge type="success" text="已发布" /> |
-| `05` | Workflow 发布为工具与多 Agent 协作模式 | 独立变更评估子工作流发布为 Workflow-as-Tool、Supervisor Chatflow（`MemoryConfig`）协调与上下文边界隔离 | 端到端多工具协作 DSL 导出（子流程 + Supervisor）与追踪验证 | <VpBadge type="warning" text="待实操验证" /> |
+| `05` | [Workflow 发布为工具与多 Agent 协作模式](./05-workflow-as-tool-and-multi-agent.md) | 独立变更评估子工作流发布为 Workflow-as-Tool、Supervisor Chatflow（`MemoryConfig`）协调与上下文边界隔离 | 端到端多工具协作 DSL 导出（子流程 + Supervisor）与追踪验证 | <VpBadge type="success" text="已发布" /> |
 
 ---
 

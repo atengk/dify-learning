@@ -1,0 +1,285 @@
+app:
+  description: Dify Learning Stage 4 第 5 篇多工具协调 Supervisor 对话流示例：集成带 MemoryConfig
+    的 Agent 节点，统一调度 Workflow-as-Tool、NebulaOps OpenAPI 与原生 MCP 诊断工具。
+  icon: 🎯
+  icon_background: '#EDE9FE'
+  icon_type: emoji
+  mode: advanced-chat
+  name: dify-learning-s4-supervisor
+  use_icon_as_answer_icon: false
+dependencies:
+- current_identifier: null
+  type: marketplace
+  value:
+    marketplace_plugin_unique_identifier: langgenius/agent:0.0.52@3642f03f1c6316f3f9129fe483213bb80345923962ec3e53a6ba311fdd8d9b6f
+    version: null
+kind: app
+site:
+  chat_color_theme: null
+  chat_color_theme_inverted: false
+  copyright: null
+  custom_disclaimer: ''
+  default_language: zh-Hans
+  description: null
+  icon: 🎯
+  icon_background: '#EDE9FE'
+  icon_type: emoji
+  input_placeholder: 请输入值班协调或变更评估问题（支持多轮上下文追问）...
+  privacy_policy: null
+  show_workflow_steps: true
+  title: dify-learning-s4-supervisor
+  use_icon_as_answer_icon: false
+version: 0.7.0
+workflow:
+  conversation_variables: []
+  environment_variables: []
+  features:
+    file_upload: {}
+    opening_statement: 你好，我是 NebulaOps 值班总控智能体（Supervisor）。我可以协调 OpenAPI 运维系统、MCP
+      诊断服务与变更评估子工作流，请告诉我你要排查的服务或变更计划。
+    retriever_resource:
+      enabled: false
+    sensitive_word_avoidance:
+      enabled: false
+    speech_to_text:
+      enabled: false
+    suggested_questions:
+    - 请全面排查 inference-gateway 当前故障（先查状态与冻结窗口、再查 ERROR 日志与 nebula-gpu-02 显存，最后调用变更评估子工作流判断是否允许回滚升级）。
+    - 基于刚才排查的那项服务结论，为其创建一条 high 级别排障跟踪工单；顺便对比评估 gpu-scheduler 能否低风险变更。
+    suggested_questions_after_answer:
+      enabled: true
+    text_to_speech:
+      enabled: false
+      language: ''
+      voice: ''
+  graph:
+    edges:
+    - data:
+        isInIteration: false
+        isInLoop: false
+        sourceType: start
+        targetType: agent
+      id: e-start-supervisor
+      source: '1765000002001'
+      sourceHandle: source
+      target: '1765000002002'
+      targetHandle: target
+      type: custom
+      zIndex: 0
+    - data:
+        isInIteration: false
+        isInLoop: false
+        sourceType: agent
+        targetType: answer
+      id: e-supervisor-answer
+      source: '1765000002002'
+      sourceHandle: source
+      target: '1765000002003'
+      targetHandle: target
+      type: custom
+      zIndex: 0
+    nodes:
+    - data:
+        title: 开始
+        type: start
+        variables: []
+      height: 73
+      id: '1765000002001'
+      position:
+        x: 60
+        y: 260
+      positionAbsolute:
+        x: 60
+        y: 260
+      sourcePosition: right
+      targetPosition: left
+      type: custom
+      width: 242
+      zIndex: 0
+    - data:
+        agent_parameters:
+          instruction:
+            type: mixed
+            value: '你是 NebulaOps（星云智算）值班总控 Supervisor 智能体，负责按清晰边界协调三类工具：
+
+              1. **状态、窗口与建单（OpenAPI 工具）**：使用 `getServiceStatus` 查服务错误率与值班人；`checkChangeFreezeWindow`
+              查冻结窗口；`createOpsTicket` 仅当用户要求建单或需要立项追踪时调用。
+
+              2. **日志与算力指标（MCP 工具）**：使用 `search_sanitized_logs` 检索脱敏日志；`get_compute_node_metrics`
+              查计算/GPU 节点负载。
+
+              3. **变更终审（Workflow-as-Tool `nebula_change_evaluator`）**：该子工作流完全无状态，不会读取当前对话记忆！调用时必须显式传入
+              `service_name`、`change_window_status`（`frozen` / `normal` / `unknown`）、`error_rate_pct`
+              与 `change_summary`。
+
+              防循环护栏：
+
+              - 同一参数组合严禁重复调用相同工具；
+
+              - 收集完事实并取得子工作流终审结论后即收束作答，用简洁中文汇报各工具来源数据与结论。'
+          maximum_iterations:
+            type: constant
+            value: 8
+          model:
+            type: constant
+            value:
+              completion_params:
+                temperature: 0.2
+              mode: chat
+              model: qwen4-max
+              model_type: llm
+              provider: langgenius/tongyi/tongyi
+          query:
+            type: mixed
+            value: '{{#sys.query#}}'
+          tools:
+            type: constant
+            value:
+            - enabled: true
+              parameters:
+                service_name:
+                  auto: 1
+                  value: null
+              provider_name: YOUR_OPENAPI_PROVIDER_ID
+              settings: {}
+              tool_label: getServiceStatus
+              tool_name: getServiceStatus
+              type: api
+            - enabled: true
+              parameters:
+                service_name:
+                  auto: 1
+                  value: null
+                target_time:
+                  auto: 1
+                  value: null
+              provider_name: YOUR_OPENAPI_PROVIDER_ID
+              settings: {}
+              tool_label: checkChangeFreezeWindow
+              tool_name: checkChangeFreezeWindow
+              type: api
+            - enabled: true
+              parameters:
+                requester:
+                  auto: 1
+                  value: null
+                service_name:
+                  auto: 1
+                  value: null
+                severity:
+                  auto: 1
+                  value: null
+                summary:
+                  auto: 1
+                  value: null
+                title:
+                  auto: 1
+                  value: null
+              provider_name: YOUR_OPENAPI_PROVIDER_ID
+              settings: {}
+              tool_label: createOpsTicket
+              tool_name: createOpsTicket
+              type: api
+            - enabled: true
+              parameters:
+                keyword:
+                  auto: 1
+                  value: null
+                level:
+                  auto: 1
+                  value: null
+                limit:
+                  auto: 1
+                  value: null
+                service_name:
+                  auto: 1
+                  value: null
+              provider_name: nebulaops-mcp
+              settings: {}
+              tool_label: search_sanitized_logs
+              tool_name: search_sanitized_logs
+              type: mcp
+            - enabled: true
+              parameters:
+                cluster:
+                  auto: 1
+                  value: null
+                node_id:
+                  auto: 1
+                  value: null
+              provider_name: nebulaops-mcp
+              settings: {}
+              tool_label: get_compute_node_metrics
+              tool_name: get_compute_node_metrics
+              type: mcp
+            - enabled: true
+              parameters:
+                change_summary:
+                  auto: 1
+                  value: null
+                change_window_status:
+                  auto: 1
+                  value: null
+                error_rate_pct:
+                  auto: 1
+                  value: null
+                service_name:
+                  auto: 1
+                  value: null
+              provider_name: YOUR_WORKFLOW_TOOL_PROVIDER_ID
+              settings: {}
+              tool_label: NebulaOps 变更评估子工作流
+              tool_name: nebula_change_evaluator
+              type: workflow
+        agent_strategy_label: FunctionCalling
+        agent_strategy_name: function_calling
+        agent_strategy_provider_name: langgenius/agent/agent
+        desc: 带 MemoryConfig 的多工具 Supervisor 智能体，统筹 OpenAPI、MCP 与 Workflow-as-Tool
+        memory:
+          query_prompt_template: '{{#sys.query#}}'
+          role_prefix: null
+          window:
+            enabled: true
+            size: 6
+        output_schema: null
+        plugin_unique_identifier: langgenius/agent:0.0.52@3642f03f1c6316f3f9129fe483213bb80345923962ec3e53a6ba311fdd8d9b6f
+        title: Supervisor 协调智能体 (Agent)
+        tool_node_version: '2'
+        type: agent
+        version: '1'
+      height: 248
+      id: '1765000002002'
+      position:
+        x: 380
+        y: 260
+      positionAbsolute:
+        x: 380
+        y: 260
+      sourcePosition: right
+      targetPosition: left
+      type: custom
+      width: 242
+      zIndex: 0
+    - data:
+        answer: '{{#1765000002002.text#}}'
+        title: 输出总控答复
+        type: answer
+        variables: []
+      height: 102
+      id: '1765000002003'
+      position:
+        x: 740
+        y: 260
+      positionAbsolute:
+        x: 740
+        y: 260
+      sourcePosition: right
+      targetPosition: left
+      type: custom
+      width: 242
+      zIndex: 0
+    viewport:
+      x: -18.858607769670698
+      y: -7.222342733188725
+      zoom: 1.3567343719187537
+  rag_pipeline_variables: []

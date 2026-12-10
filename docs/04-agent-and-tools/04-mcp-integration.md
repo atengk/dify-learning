@@ -6,8 +6,8 @@ prev:
   text: Dify 1.x 插件生态架构与凭证治理
   link: /04-agent-and-tools/03-plugin-architecture-and-credentials
 next:
-  text: Stage 5 导读
-  link: /05-production-and-projects/
+  text: Workflow 发布为工具与多 Agent 协作模式
+  link: /04-agent-and-tools/05-workflow-as-tool-and-multi-agent
 ---
 
 # MCP（Model Context Protocol）服务端与工具集成

@@ -2,8 +2,8 @@
 title: Stage 5 导读
 order: 0
 prev:
-  text: MCP（Model Context Protocol）服务端与工具集成
-  link: /04-agent-and-tools/04-mcp-integration
+  text: Workflow 发布为工具与多 Agent 协作模式
+  link: /04-agent-and-tools/05-workflow-as-tool-and-multi-agent
 next: false
 ---
 

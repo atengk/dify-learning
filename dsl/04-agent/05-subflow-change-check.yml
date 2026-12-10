@@ -1,0 +1,248 @@
+app:
+  description: Dify Learning Stage 4 第 5 篇独立变更评估子工作流（符合 Workflow-as-Tool 约束），用于封装发布为工作区级工作流工具
+    nebula_change_evaluator。
+  icon: 🛡️
+  icon_background: '#FEF3C7'
+  icon_type: emoji
+  mode: workflow
+  name: dify-learning-s4-subflow-change-check
+  use_icon_as_answer_icon: false
+dependencies:
+- current_identifier: null
+  type: marketplace
+  value:
+    marketplace_plugin_unique_identifier: langgenius/tongyi:0.2.32@94075e6b5c308b9d22de4e2aea82182f219026ffea2f7622b98b992b60e86426
+    version: null
+kind: app
+site:
+  chat_color_theme: null
+  chat_color_theme_inverted: false
+  copyright: null
+  custom_disclaimer: ''
+  default_language: zh-Hans
+  description: null
+  icon: 🛡️
+  icon_background: '#FEF3C7'
+  icon_type: emoji
+  input_placeholder: null
+  privacy_policy: null
+  show_workflow_steps: true
+  title: dify-learning-s4-subflow-change-check
+  use_icon_as_answer_icon: false
+version: 0.7.0
+workflow:
+  conversation_variables: []
+  environment_variables: []
+  features:
+    file_upload: {}
+    retriever_resource:
+      enabled: false
+    sensitive_word_avoidance:
+      enabled: false
+    text_to_speech:
+      enabled: false
+      language: ''
+      voice: ''
+  graph:
+    edges:
+    - id: e-start-code
+      source: '1765000001001'
+      sourceHandle: source
+      target: '1765000001002'
+      targetHandle: target
+      type: custom
+    - id: e-code-llm
+      source: '1765000001002'
+      sourceHandle: source
+      target: '1765000001003'
+      targetHandle: target
+      type: custom
+    - id: e-llm-end
+      source: '1765000001003'
+      sourceHandle: source
+      target: '1765000001004'
+      targetHandle: target
+      type: custom
+    nodes:
+    - data:
+        desc: 接收上层 Supervisor 显式传递的服务名、冻结窗口状态、错误率与变更说明
+        title: 开始
+        type: start
+        variables:
+        - allowed_file_extensions: []
+          allowed_file_types: []
+          allowed_file_upload_methods: []
+          default: gpu-scheduler
+          description: 目标服务标识符（如 gpu-scheduler、inference-gateway）
+          hide: false
+          json_schema: null
+          label: 目标服务名
+          max_length: 80
+          options: []
+          required: true
+          type: text-input
+          variable: service_name
+        - allowed_file_extensions: []
+          allowed_file_types: []
+          allowed_file_upload_methods: []
+          default: normal
+          description: 当前冻结窗口状态（frozen / normal / unknown）
+          hide: false
+          json_schema: null
+          label: 冻结窗口状态
+          max_length: null
+          options:
+          - frozen
+          - normal
+          - unknown
+          required: true
+          type: select
+          variable: change_window_status
+        - allowed_file_extensions: []
+          allowed_file_types: []
+          allowed_file_upload_methods: []
+          default: 0.04
+          description: 服务近 5 分钟错误率百分比数值（例如 0.04 或 1.28）
+          hide: false
+          json_schema: null
+          label: 错误率(%)
+          max_length: null
+          options: []
+          required: true
+          type: number
+          variable: error_rate_pct
+        - allowed_file_extensions: []
+          allowed_file_types: []
+          allowed_file_upload_methods: []
+          default: 更新算力调度器权重参数 v2.5.0（单集群灰度）
+          description: 计划执行的变更动作与版本摘要
+          hide: false
+          json_schema: null
+          label: 变更说明
+          max_length: 1000
+          options: []
+          required: true
+          type: paragraph
+          variable: change_summary
+      id: '1765000001001'
+      position:
+        x: 60
+        y: 220
+      sourcePosition: right
+      targetPosition: left
+      type: custom
+    - data:
+        code: "def main(service_name: str, change_window_status: str, error_rate_pct:\
+          \ float) -> dict:\n    status = (change_window_status or \"unknown\").strip().lower()\n\
+          \    err = float(error_rate_pct or 0.0)\n    reasons = []\n    if status\
+          \ == \"frozen\":\n        reasons.append(\"服务处于变更冻结窗口 (frozen)\")\n    elif\
+          \ status == \"unknown\":\n        reasons.append(\"未提供冻结窗口核验结论 (unknown)\"\
+          )\n    if err >= 0.5:\n        reasons.append(f\"5分钟错误率 {err}% 达到或超过 0.5%\
+          \ 红线\")\n    hard_blocked = \"true\" if reasons else \"false\"\n    risk_level\
+          \ = \"HIGH\" if reasons else \"LOW\"\n    return {\n        \"risk_level\"\
+          : risk_level,\n        \"hard_blocked\": hard_blocked,\n        \"rule_summary\"\
+          : \"；\".join(reasons) if reasons else f\"{service_name} 指标与窗口均满足低风险变更基线\"\
+          ,\n    }\n"
+        code_language: python3
+        desc: 按确定性规则判定红线阻断与风险等级（HIGH / LOW）
+        outputs:
+          hard_blocked:
+            children: null
+            type: string
+          risk_level:
+            children: null
+            type: string
+          rule_summary:
+            children: null
+            type: string
+        title: 规则红线预判 (Code)
+        type: code
+        variables:
+        - value_selector:
+          - '1765000001001'
+          - service_name
+          value_type: string
+          variable: service_name
+        - value_selector:
+          - '1765000001001'
+          - change_window_status
+          value_type: string
+          variable: change_window_status
+        - value_selector:
+          - '1765000001001'
+          - error_rate_pct
+          value_type: number
+          variable: error_rate_pct
+      id: '1765000001002'
+      position:
+        x: 380
+        y: 220
+      sourcePosition: right
+      targetPosition: left
+      type: custom
+    - data:
+        context:
+          enabled: false
+          variable_selector: []
+        desc: 生成简洁变更评估结论与回滚检查清单（160字以内）
+        model:
+          completion_params:
+            max_tokens: 220
+            temperature: 0.1
+          mode: chat
+          name: qwen3.8-flash
+          provider: langgenius/tongyi/tongyi
+        prompt_template:
+        - id: sys-subflow-eval
+          role: system
+          text: 你是 NebulaOps 变更审批子流程助手。请严格遵循传入的 hard_blocked 与 risk_level 规则结论（禁止推翻），用简洁中文输出最终放行/拦截建议与
+            2 条检查项，160 字以内。
+        - id: usr-subflow-eval
+          role: user
+          text: 服务={{#1765000001001.service_name#}} | 风险等级={{#1765000001002.risk_level#}}
+            | 硬阻断={{#1765000001002.hard_blocked#}} | 规则结论={{#1765000001002.rule_summary#}}
+            | 变更={{#1765000001001.change_summary#}}
+        title: 风险评估总结 (LLM)
+        type: llm
+        variables: []
+        vision:
+          configs:
+            detail: high
+            variable_selector:
+            - sys
+            - files
+          enabled: false
+      id: '1765000001003'
+      position:
+        x: 700
+        y: 220
+      sourcePosition: right
+      targetPosition: left
+      type: custom
+    - data:
+        outputs:
+        - value_selector:
+          - '1765000001002'
+          - risk_level
+          value_type: string
+          variable: risk_level
+        - value_selector:
+          - '1765000001002'
+          - hard_blocked
+          value_type: string
+          variable: hard_blocked
+        - value_selector:
+          - '1765000001003'
+          - text
+          value_type: string
+          variable: evaluation_report
+        title: 结束
+        type: end
+      id: '1765000001004'
+      position:
+        x: 1020
+        y: 220
+      sourcePosition: right
+      targetPosition: left
+      type: custom
+  rag_pipeline_variables: []
