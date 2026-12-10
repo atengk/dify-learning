@@ -2,8 +2,8 @@
 title: Stage 4 导读
 order: 0
 prev:
-  text: Stage 3 导读
-  link: /03-workflow/
+  text: Workflow 与 Chatflow 选型及变量生命周期
+  link: /03-workflow/01-workflow-vs-chatflow-and-variables
 next:
   text: Stage 5 导读
   link: /05-production-and-projects/

@@ -1,0 +1,275 @@
+app:
+  description: Dify Learning Stage 3 第 1 篇演示对话流：演示 Start 自定义输入、sys 系统变量、环境变量（含 secret
+    脱敏）、会话变量与 assigner 跨轮状态演化。
+  icon: 🧬
+  icon_background: '#EEF4FF'
+  icon_type: emoji
+  mode: advanced-chat
+  name: dify-learning-s3-var-lifecycle
+  use_icon_as_answer_icon: false
+dependencies:
+- current_identifier: null
+  type: marketplace
+  value:
+    marketplace_plugin_unique_identifier: langgenius/tongyi:0.2.32@94075e6b5c308b9d22de4e2aea82182f219026ffea2f7622b98b992b60e86426
+    version: null
+kind: app
+site:
+  chat_color_theme: null
+  chat_color_theme_inverted: false
+  copyright: null
+  custom_disclaimer: ''
+  default_language: zh-Hans
+  description: null
+  icon: null
+  icon_background: null
+  icon_type: emoji
+  input_placeholder: null
+  privacy_policy: null
+  show_workflow_steps: true
+  title: dify-learning-s3-var-lifecycle
+  use_icon_as_answer_icon: false
+version: 0.7.0
+workflow:
+  conversation_variables:
+  - description: 当前会话累计诊断轮次
+    id: 17610000-0001-4000-8000-000000000001
+    name: turn_counter
+    selector:
+    - conversation
+    - turn_counter
+    value: 0
+    value_type: integer
+  - description: 跨轮累积记录的用户故障现象清单
+    id: 17610000-0001-4000-8000-000000000002
+    name: symptom_notes
+    selector:
+    - conversation
+    - symptom_notes
+    value: []
+    value_type: array[string]
+  - description: 当前工单诊断状态（collecting / triaged）
+    id: 17610000-0001-4000-8000-000000000003
+    name: triage_stage
+    selector:
+    - conversation
+    - triage_stage
+    value: collecting
+    value_type: string
+  environment_variables:
+  - description: NebulaOps 全局 SLA 响应标准
+    id: 17610000-0002-4000-8000-000000000001
+    name: ops_sla_policy
+    selector:
+    - env
+    - ops_sla_policy
+    value: Enterprise P0<=15m | Pro P0<=30m | Standard P1<=4h
+    value_type: string
+  - description: 单次对话建议排查最大轮次上限
+    id: 17610000-0002-4000-8000-000000000002
+    name: max_diag_turns
+    selector:
+    - env
+    - max_diag_turns
+    value: 3
+    value_type: integer
+  - description: 演示用加密环境变量（导出时默认自动剥离为空字符串）
+    id: 17610000-0002-4000-8000-000000000003
+    name: ops_webhook_secret
+    selector:
+    - env
+    - ops_webhook_secret
+    value: ''
+    value_type: secret
+  features:
+    file_upload: {}
+    opening_statement: '你好！我是星云智算（NebulaOps）多轮工单诊断助手。
+
+      请先在上方确认客户套餐与集群标识，再描述故障现象，我将跨轮累积记录症状清单并结合适用 SLA 给出排查建议。'
+    retriever_resource:
+      enabled: true
+    sensitive_word_avoidance:
+      enabled: false
+    speech_to_text:
+      enabled: false
+    suggested_questions:
+    - GPU 节点刚报 CUDA out of memory 错误，显存打满怎么办？
+    - 另外这台机器的 NVLink 带宽也跌了一半，下一步如何核查？
+    suggested_questions_after_answer:
+      enabled: true
+    text_to_speech:
+      enabled: false
+      language: ''
+      voice: ''
+  graph:
+    edges:
+    - id: e-start-assigner
+      source: '1761000001001'
+      sourceHandle: source
+      target: '1761000001002'
+      targetHandle: target
+      type: custom
+    - id: e-assigner-llm
+      source: '1761000001002'
+      sourceHandle: source
+      target: '1761000001003'
+      targetHandle: target
+      type: custom
+    - id: e-llm-answer
+      source: '1761000001003'
+      sourceHandle: source
+      target: '1761000001004'
+      targetHandle: target
+      type: custom
+    nodes:
+    - data:
+        title: 开始
+        type: start
+        variables:
+        - allowed_file_extensions: []
+          allowed_file_types: []
+          allowed_file_upload_methods: []
+          default: Pro
+          description: ''
+          hide: false
+          json_schema: null
+          label: 客户套餐等级
+          max_length: null
+          options:
+          - Standard
+          - Pro
+          - Enterprise
+          required: true
+          type: select
+          variable: customer_tier
+        - allowed_file_extensions: []
+          allowed_file_types: []
+          allowed_file_upload_methods: []
+          default: nebula-cn-east-01
+          description: ''
+          hide: false
+          json_schema: null
+          label: 目标集群标识
+          max_length: 64
+          options: []
+          required: false
+          type: text-input
+          variable: cluster_id
+      id: '1761000001001'
+      position:
+        x: 80
+        y: 260
+      sourcePosition: right
+      targetPosition: left
+      type: custom
+    - data:
+        items:
+        - input_type: constant
+          operation: +=
+          value: 1
+          variable_selector:
+          - conversation
+          - turn_counter
+        - input_type: variable
+          operation: append
+          value:
+          - sys
+          - query
+          variable_selector:
+          - conversation
+          - symptom_notes
+        - input_type: constant
+          operation: set
+          value: triaged
+          variable_selector:
+          - conversation
+          - triage_stage
+        title: 更新会话状态与症状清单
+        type: assigner
+        version: '2'
+      id: '1761000001002'
+      position:
+        x: 380
+        y: 260
+      sourcePosition: right
+      targetPosition: left
+      type: custom
+    - data:
+        context:
+          enabled: false
+          variable_selector: []
+        memory:
+          query_prompt_template: '{{#sys.query#}}
+
+
+            [格式提醒：请只输出 1~3 条故障排查建议正文，严禁在末尾复写“变量作用域实时快照”或横线分隔块]'
+          role_prefix: null
+          window:
+            enabled: true
+            size: 5
+        model:
+          completion_params:
+            temperature: 0.2
+          mode: chat
+          name: qwen3.8-flash
+          provider: langgenius/tongyi/tongyi
+        prompt_template:
+        - id: diag-sys
+          role: system
+          text: '你是星云智算（NebulaOps）多轮工单诊断助手。
+
+            请结合以下运行期变量上下文，针对用户最新提问给出清晰、可执行的两到三条排查建议（总字数不超过 160 字）：
+
+            - 客户套餐（Start 输入）：{{#1761000001001.customer_tier#}}（集群：{{#1761000001001.cluster_id#}}）
+
+            - 官方 SLA 基准（环境变量）：{{#env.ops_sla_policy#}}
+
+            - 连续排查轮次进度：第 {{#conversation.turn_counter#}} 轮（环境变量允许上限为 {{#env.max_diag_turns#}}
+            轮，未达上限时请正常延续排查；系统计数 sys.dialogue_count={{#sys.dialogue_count#}}）
+
+            - 跨轮累计症状清单（会话变量数组）：{{#conversation.symptom_notes#}}
+
+            输出约束：仅输出精简排查建议正文，严禁自行生成或复写“变量作用域实时快照”区块（该区块由下游直接回复节点自动附加）。'
+        title: 结合会话状态生成诊断建议
+        type: llm
+        vision:
+          configs:
+            detail: high
+            variable_selector:
+            - sys
+            - files
+          enabled: false
+      id: '1761000001003'
+      position:
+        x: 690
+        y: 260
+      sourcePosition: right
+      targetPosition: left
+      type: custom
+    - data:
+        answer: '{{#1761000001003.text#}}
+
+
+          ---
+
+          **变量作用域实时快照**（`triage_stage={{#conversation.triage_stage#}}`）
+
+          - `sys.*` 系统变量：轮次 `{{#sys.dialogue_count#}}` ｜ 会话 ID `{{#sys.conversation_id#}}`
+
+          - `start.*` 请求输入：套餐 `{{#1761000001001.customer_tier#}}` ｜ 集群 `{{#1761000001001.cluster_id#}}`
+
+          - `env.*` 环境变量：`{{#env.ops_sla_policy#}}`（最大轮次 `{{#env.max_diag_turns#}}`）
+
+          - `conversation.*` 会话变量：`turn_counter={{#conversation.turn_counter#}}` ｜
+          累计症状 `{{#conversation.symptom_notes#}}`'
+        title: 输出诊断与变量作用域快照
+        type: answer
+        variables: []
+      id: '1761000001004'
+      position:
+        x: 1000
+        y: 260
+      sourcePosition: right
+      targetPosition: left
+      type: custom
+  rag_pipeline_variables: []
