@@ -1,0 +1,472 @@
+app:
+  description: Dify Learning Stage 3 第 3 篇演示工作流：演示多条件 IF/ELSE 分流、Default Value 兜底、Retry
+    重试与 Fail Branch 降级及 Variable Aggregator 分支收敛。
+  icon: 🛡️
+  icon_background: '#EEF4FF'
+  icon_type: emoji
+  mode: workflow
+  name: dify-learning-s3-resilient-router
+  use_icon_as_answer_icon: false
+dependencies: []
+kind: app
+site:
+  chat_color_theme: null
+  chat_color_theme_inverted: false
+  copyright: null
+  custom_disclaimer: ''
+  default_language: zh-Hans
+  description: null
+  icon: null
+  icon_background: null
+  icon_type: emoji
+  input_placeholder: null
+  privacy_policy: null
+  show_workflow_steps: true
+  title: dify-learning-s3-resilient-router
+  use_icon_as_answer_icon: false
+version: 0.7.0
+workflow:
+  conversation_variables: []
+  environment_variables: []
+  features:
+    file_upload: {}
+    retriever_resource:
+      enabled: true
+    sensitive_word_avoidance:
+      enabled: false
+    text_to_speech:
+      enabled: false
+      language: ''
+      voice: ''
+  graph:
+    edges:
+    - id: e-start-ifelse
+      source: '1761000003001'
+      sourceHandle: source
+      target: '1761000003002'
+      targetHandle: target
+      type: custom
+    - id: e-if-p0
+      source: '1761000003002'
+      sourceHandle: case_p0
+      target: '1761000003003'
+      targetHandle: target
+      type: custom
+    - id: e-if-http
+      source: '1761000003002'
+      sourceHandle: case_http
+      target: '1761000003006'
+      targetHandle: target
+      type: custom
+    - id: e-if-else
+      source: '1761000003002'
+      sourceHandle: 'false'
+      target: '1761000003009'
+      targetHandle: target
+      type: custom
+    - id: e-quota-diag
+      source: '1761000003003'
+      sourceHandle: source
+      target: '1761000003004'
+      targetHandle: target
+      type: custom
+    - id: e-diag-ok
+      source: '1761000003004'
+      sourceHandle: source
+      target: '1761000003010'
+      targetHandle: target
+      type: custom
+    - id: e-diag-fail
+      source: '1761000003004'
+      sourceHandle: fail-branch
+      target: '1761000003005'
+      targetHandle: target
+      type: custom
+    - id: e-diagfail-agg
+      source: '1761000003005'
+      sourceHandle: source
+      target: '1761000003010'
+      targetHandle: target
+      type: custom
+    - id: e-http-ok
+      source: '1761000003006'
+      sourceHandle: source
+      target: '1761000003007'
+      targetHandle: target
+      type: custom
+    - id: e-http-fail
+      source: '1761000003006'
+      sourceHandle: fail-branch
+      target: '1761000003008'
+      targetHandle: target
+      type: custom
+    - id: e-httpok-agg
+      source: '1761000003007'
+      sourceHandle: source
+      target: '1761000003010'
+      targetHandle: target
+      type: custom
+    - id: e-httpfail-agg
+      source: '1761000003008'
+      sourceHandle: source
+      target: '1761000003010'
+      targetHandle: target
+      type: custom
+    - id: e-else-agg
+      source: '1761000003009'
+      sourceHandle: source
+      target: '1761000003010'
+      targetHandle: target
+      type: custom
+    - id: e-agg-end
+      source: '1761000003010'
+      sourceHandle: source
+      target: '1761000003011'
+      targetHandle: target
+      type: custom
+    nodes:
+    - data:
+        title: 开始
+        type: start
+        variables:
+        - allowed_file_extensions: []
+          allowed_file_types: []
+          allowed_file_upload_methods: []
+          default: Enterprise
+          description: ''
+          hide: false
+          json_schema: null
+          label: 客户套餐等级
+          max_length: null
+          options:
+          - Enterprise
+          - Pro
+          - Standard
+          required: true
+          type: select
+          variable: cluster_tier
+        - allowed_file_extensions: []
+          allowed_file_types: []
+          allowed_file_upload_methods: []
+          default: 92
+          description: ''
+          hide: false
+          json_schema: null
+          label: GPU 利用率 (%)
+          max_length: null
+          options: []
+          required: true
+          type: number
+          variable: cpu_usage
+        - allowed_file_extensions: []
+          allowed_file_types: []
+          allowed_file_upload_methods: []
+          default: ERR-4012
+          description: ''
+          hide: false
+          json_schema: null
+          label: 错误码（可留空）
+          max_length: 64
+          options: []
+          required: false
+          type: text-input
+          variable: error_code
+        - allowed_file_extensions: []
+          allowed_file_types: []
+          allowed_file_upload_methods: []
+          default: normal
+          description: ''
+          hide: false
+          json_schema: null
+          label: 故障注入模式
+          max_length: null
+          options:
+          - normal
+          - default_fallback
+          - fail_branch
+          - http_retry
+          required: true
+          type: select
+          variable: simulate_mode
+      id: '1761000003001'
+      position:
+        x: 40
+        y: 280
+      sourcePosition: right
+      targetPosition: left
+      type: custom
+    - data:
+        cases:
+        - case_id: case_p0
+          conditions:
+          - comparison_operator: is
+            value: Enterprise
+            variable_selector:
+            - '1761000003001'
+            - cluster_tier
+          - comparison_operator: ≥
+            value: '85'
+            variable_selector:
+            - '1761000003001'
+            - cpu_usage
+          - comparison_operator: not empty
+            value: ''
+            variable_selector:
+            - '1761000003001'
+            - error_code
+          logical_operator: and
+        - case_id: case_http
+          conditions:
+          - comparison_operator: is
+            value: http_retry
+            variable_selector:
+            - '1761000003001'
+            - simulate_mode
+          logical_operator: and
+        title: 多条件优先级分流 (IF/ELIF/ELSE)
+        type: if-else
+      id: '1761000003002'
+      position:
+        x: 340
+        y: 260
+      sourcePosition: right
+      targetPosition: left
+      type: custom
+    - data:
+        code: "def main(cluster_tier: str, cpu_usage: float, simulate_mode: str) ->\
+          \ dict:\n    if simulate_mode == \"default_fallback\":\n        raise RuntimeError(\"\
+          模拟配额服务异常：触发 default-value 兜底\")\n    return {\n        \"quota_summary\"\
+          : f\"{cluster_tier} 核验通过 (负载 {cpu_usage}%)\"\n    }"
+        code_language: python3
+        default_value:
+        - key: quota_summary
+          type: string
+          value: '[Default Value 兜底] 配额服务异常，暂按 Enterprise 标准 8 卡配额放行'
+        error_strategy: default-value
+        outputs:
+          quota_summary:
+            children: null
+            type: string
+        title: 配额预检 (Default Value)
+        type: code
+        variables:
+        - value_selector:
+          - '1761000003001'
+          - cluster_tier
+          variable: cluster_tier
+        - value_selector:
+          - '1761000003001'
+          - cpu_usage
+          variable: cpu_usage
+        - value_selector:
+          - '1761000003001'
+          - simulate_mode
+          variable: simulate_mode
+      id: '1761000003003'
+      position:
+        x: 680
+        y: 40
+      sourcePosition: right
+      targetPosition: left
+      type: custom
+    - data:
+        code: "def main(quota_summary: str, error_code: str, simulate_mode: str) ->\
+          \ dict:\n    if simulate_mode == \"fail_branch\":\n        raise ValueError(\"\
+          主诊断服务不可用，已切换 fail-branch 降级支路\")\n    return {\n        \"diag_result\"\
+          : f\"[P0 主链路成功] {quota_summary} ｜ 故障码 {error_code} 已升级值班 SRE\"\n    }"
+        code_language: python3
+        error_strategy: fail-branch
+        outputs:
+          diag_result:
+            children: null
+            type: string
+        retry_config:
+          max_retries: 2
+          retry_enabled: true
+          retry_interval: 200
+        title: 核心诊断引擎 (Retry + Fail Branch)
+        type: code
+        variables:
+        - value_selector:
+          - '1761000003003'
+          - quota_summary
+          variable: quota_summary
+        - value_selector:
+          - '1761000003001'
+          - error_code
+          variable: error_code
+        - value_selector:
+          - '1761000003001'
+          - simulate_mode
+          variable: simulate_mode
+      id: '1761000003004'
+      position:
+        x: 1000
+        y: 40
+      sourcePosition: right
+      targetPosition: left
+      type: custom
+    - data:
+        code: "def main(error_type: str, error_message: str, quota_summary: str) ->\
+          \ dict:\n    return {\n        \"fallback_msg\": f\"[Fail Branch 降级] 捕获异常\
+          \ ({error_type}: {error_message})；前置状态={quota_summary}；已切换本地只读应急预案\"\n \
+          \   }"
+        code_language: python3
+        outputs:
+          fallback_msg:
+            children: null
+            type: string
+        title: 诊断异常降级处理
+        type: code
+        variables:
+        - value_selector:
+          - '1761000003004'
+          - error_type
+          variable: error_type
+        - value_selector:
+          - '1761000003004'
+          - error_message
+          variable: error_message
+        - value_selector:
+          - '1761000003003'
+          - quota_summary
+          variable: quota_summary
+      id: '1761000003005'
+      position:
+        x: 1340
+        y: 150
+      sourcePosition: right
+      targetPosition: left
+      type: custom
+    - data:
+        authorization:
+          config: null
+          type: no-auth
+        body:
+          data: []
+          type: none
+        error_strategy: fail-branch
+        headers: ''
+        method: get
+        params: ''
+        retry_config:
+          max_retries: 2
+          retry_enabled: true
+          retry_interval: 300
+        ssl_verify: true
+        timeout:
+          connect: 2
+          read: 1
+          write: 2
+        title: 外部探针 (HTTP Retry + Fail Branch)
+        type: http-request
+        url: https://httpbin.org/delay/4
+      id: '1761000003006'
+      position:
+        x: 680
+        y: 300
+      sourcePosition: right
+      targetPosition: left
+      type: custom
+    - data:
+        template: '[HTTP 探针成功] 状态码={{ status_code }}'
+        title: HTTP 成功结果格式化
+        type: template-transform
+        variables:
+        - value_selector:
+          - '1761000003006'
+          - status_code
+          variable: status_code
+      id: '1761000003007'
+      position:
+        x: 1020
+        y: 260
+      sourcePosition: right
+      targetPosition: left
+      type: custom
+    - data:
+        code: "def main(error_type: str, error_message: str) -> dict:\n    return\
+          \ {\n        \"http_fallback\": f\"[HTTP Fail Branch 降级] 重试 2 次后仍超时/失败 ({error_type}:\
+          \ {error_message})，已切回本地缓存健康状态\"\n    }"
+        code_language: python3
+        outputs:
+          http_fallback:
+            children: null
+            type: string
+        title: HTTP 超时降级处理
+        type: code
+        variables:
+        - value_selector:
+          - '1761000003006'
+          - error_type
+          variable: error_type
+        - value_selector:
+          - '1761000003006'
+          - error_message
+          variable: error_message
+      id: '1761000003008'
+      position:
+        x: 1020
+        y: 410
+      sourcePosition: right
+      targetPosition: left
+      type: custom
+    - data:
+        template: '[常规巡检支路] 套餐={{ tier }}，负载={{ usage }}%，无需触发 P0 紧急诊断'
+        title: 常规低优巡检格式化
+        type: template-transform
+        variables:
+        - value_selector:
+          - '1761000003001'
+          - cluster_tier
+          variable: tier
+        - value_selector:
+          - '1761000003001'
+          - cpu_usage
+          variable: usage
+      id: '1761000003009'
+      position:
+        x: 680
+        y: 540
+      sourcePosition: right
+      targetPosition: left
+      type: custom
+    - data:
+        output_type: string
+        title: 全分支响应聚合器
+        type: variable-aggregator
+        variables:
+        - - '1761000003004'
+          - diag_result
+        - - '1761000003005'
+          - fallback_msg
+        - - '1761000003007'
+          - output
+        - - '1761000003008'
+          - http_fallback
+        - - '1761000003009'
+          - output
+      id: '1761000003010'
+      position:
+        x: 1680
+        y: 280
+      sourcePosition: right
+      targetPosition: left
+      type: custom
+    - data:
+        outputs:
+        - value_selector:
+          - '1761000003010'
+          - output
+          value_type: string
+          variable: final_message
+        title: 结束
+        type: end
+      id: '1761000003011'
+      position:
+        x: 1980
+        y: 280
+      sourcePosition: right
+      targetPosition: left
+      type: custom
+  rag_pipeline_variables: []

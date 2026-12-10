@@ -5,8 +5,8 @@ prev:
   text: Workflow 与 Chatflow 选型及变量生命周期
   link: /03-workflow/01-workflow-vs-chatflow-and-variables
 next:
-  text: Stage 4 导读
-  link: /04-agent-and-tools/
+  text: 条件分支（IF/ELSE）、变量聚合与异常分支容错
+  link: /03-workflow/03-if-else-aggregator-and-error-handling
 ---
 
 # 核心逻辑节点实战：LLM、问题分类、参数提取与模板转换

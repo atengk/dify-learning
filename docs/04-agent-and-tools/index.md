@@ -2,8 +2,8 @@
 title: Stage 4 导读
 order: 0
 prev:
-  text: 核心逻辑节点实战：LLM、问题分类、参数提取与模板转换
-  link: /03-workflow/02-core-logic-nodes-and-structured-output
+  text: 条件分支（IF/ELSE）、变量聚合与异常分支容错
+  link: /03-workflow/03-if-else-aggregator-and-error-handling
 next:
   text: Stage 5 导读
   link: /05-production-and-projects/

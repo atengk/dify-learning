@@ -32,7 +32,7 @@ next:
 | :--- | :--- | :--- | :--- | :--- |
 | `01` | [Workflow 与 Chatflow 选型及变量生命周期](./01-workflow-vs-chatflow-and-variables.md) | 有状态 vs 无状态选型、Sys 系统变量、环境变量、会话变量、变量赋值（`assigner`）与节点输出引用规则 | 单 Chatflow 串联四类变量实测、`secret` 导出剔除验证与选型对照表 | <VpBadge type="success" text="已发布" /> |
 | `02` | [核心逻辑节点实战：LLM、问题分类、参数提取与模板转换](./02-core-logic-nodes-and-structured-output.md) | 结构化输出（Structured Output）vs 参数提取器（Parameter Extractor）、意图路由（Question Classifier）、Jinja2 模板拼装 | 并行对照运行追踪截图 + 示例 DSL 导出 | <VpBadge type="success" text="已发布" /> |
-| `03` | 条件分支（IF/ELSE）、变量聚合与异常分支容错 | 多分支汇聚、变量聚合器（Variable Aggregator）、节点重试与 Fail Branch / Default Value 降级 | 确定性故障注入实测截图 + 容错分支拓扑图 | <VpBadge type="warning" text="待实操验证" /> |
+| `03` | [条件分支（IF/ELSE）、变量聚合与异常分支容错](./03-if-else-aggregator-and-error-handling.md) | 多分支汇聚、变量聚合器（Variable Aggregator）、节点重试与 Fail Branch / Default Value 降级 | 确定性故障注入实测截图 + 容错分支拓扑图 | <VpBadge type="success" text="已发布" /> |
 | `04` | 循环（Loop）、迭代（Iteration）与列表并发控制 | List Operator 预处理、Iteration 并发度与错误处理模式、Loop 循环变量（`assigner`）与退出条件设计 | 实测迭代/循环运行日志截图 + 归档至 `dsl/03-workflow/` | <VpBadge type="warning" text="待实操验证" /> |
 | `05` | Code 代码节点与 HTTP Request 外部接口联动 | Python / JS 沙箱限制、数据清洗脚本、环境密钥头鉴权与 `ssrf_proxy` 内网拦截/放行机制 | Sandbox 边界实测 + 公网 API 与 `ssrf_proxy` 放行复现闭环 | <VpBadge type="warning" text="待实操验证" /> |
 | `06` | `difyctl` 单节点调试、草稿测试与 DSL 版本管理 | `check dsl` 预检、`--draft-hash` 并发锁导入、`test console_app` / `test node --inputs`、`get run node` 排错与 `release` 发布 | 独立回归应用 `dify-learning-s3-cli-debug` 实测闭环 + 归档 DSL | <VpBadge type="warning" text="待实操验证" /> |
