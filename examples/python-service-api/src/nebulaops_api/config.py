@@ -24,9 +24,30 @@ def _parse_int(raw: str | None, default: int) -> int:
         raise ValueError(f"环境变量端口号无效：{raw!r}") from exc
 
 
+def _parse_positive_float(raw: str | None, default: float) -> float:
+    """安全解析正浮点超时配置，避免非法或非正数阻塞流式通道。"""
+    if raw is None or not raw.strip():
+        return default
+    try:
+        parsed = float(raw.strip())
+    except ValueError as exc:
+        raise ValueError(f"环境变量超时配置无效：{raw!r}") from exc
+    if parsed <= 0:
+        raise ValueError(f"环境变量超时配置必须大于 0：{raw!r}")
+    return parsed
+
+
+def _parse_csv_tuple(raw: str | None, default: tuple[str, ...]) -> tuple[str, ...]:
+    """解析逗号分隔的白名单配置，空白项自动剔除。"""
+    if raw is None:
+        return default
+    items = tuple(item.strip() for item in raw.split(",") if item.strip())
+    return items
+
+
 @dataclass(frozen=True, slots=True)
 class ApiSettings:
-    """NebulaOps OpenAPI 服务运行期配置。"""
+    """NebulaOps OpenAPI 与 Service API BFF 代理运行期配置。"""
 
     host: str = "127.0.0.1"
     port: int = 8080
@@ -34,10 +55,25 @@ class ApiSettings:
     api_key: str = ""
     header_auth_name: str = "X-Nebula-Key"
     query_auth_param: str = "api_key"
+    dify_base_url: str = "http://127.0.0.1/v1"
+    dify_chatflow_api_key: str = ""
+    dify_workflow_api_key: str = ""
+    bff_client_token: str = ""
+    cors_origins: tuple[str, ...] = ("http://127.0.0.1:5174", "http://localhost:5174")
+    dify_proxy_timeout_seconds: float = 120.0
 
     def normalized_server_url(self) -> str:
         """返回去除尾部斜杠的 OpenAPI Server 基地址。"""
         return self.public_base_url.strip().rstrip("/") or f"http://{self.host}:{self.port}"
+
+    def normalized_dify_base_url(self) -> str:
+        """规范化 Dify Service API 基地址，确保统一对齐至 `/v1` 前缀。"""
+        base = self.dify_base_url.strip().rstrip("/")
+        if not base:
+            return "http://127.0.0.1/v1"
+        if base.endswith("/v1"):
+            return base
+        return f"{base}/v1"
 
     @classmethod
     def from_env(cls, env_file: Path | None = None) -> ApiSettings:
@@ -55,6 +91,7 @@ class ApiSettings:
             os.getenv("NEBULAOPS_PUBLIC_BASE_URL", f"http://{host}:{port}").strip()
             or f"http://{host}:{port}"
         )
+        default_origins = ("http://127.0.0.1:5174", "http://localhost:5174")
         return cls(
             host=host,
             port=port,
@@ -64,4 +101,14 @@ class ApiSettings:
             or "X-Nebula-Key",
             query_auth_param=os.getenv("NEBULAOPS_QUERY_AUTH_PARAM", "api_key").strip()
             or "api_key",
+            dify_base_url=os.getenv("DIFY_BASE_URL", "http://127.0.0.1/v1").strip()
+            or "http://127.0.0.1/v1",
+            dify_chatflow_api_key=os.getenv("DIFY_CHATFLOW_API_KEY", "").strip(),
+            dify_workflow_api_key=os.getenv("DIFY_WORKFLOW_API_KEY", "").strip(),
+            bff_client_token=os.getenv("NEBULAOPS_BFF_CLIENT_TOKEN", "").strip(),
+            cors_origins=_parse_csv_tuple(os.getenv("NEBULAOPS_CORS_ORIGINS"), default_origins),
+            dify_proxy_timeout_seconds=_parse_positive_float(
+                os.getenv("DIFY_PROXY_TIMEOUT_SECONDS"),
+                120.0,
+            ),
         )

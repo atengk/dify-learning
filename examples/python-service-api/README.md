@@ -1,6 +1,6 @@
-# NebulaOps OpenAPI 工具后端工程（`examples/python-service-api`）
+# NebulaOps OpenAPI 工具后端与 Service API BFF 代理工程（`examples/python-service-api`）
 
-> 本工程遵循仓库 [ADR-0003](../../docs/adr/0003-co-located-dsl-and-isolated-examples.md) 与 [ADR-0004](../../docs/adr/0004-stage4-agent-dual-track-and-native-mcp.md) 独立依赖隔离决策，专用于 **Dify Learning Stage 4**（第 2 篇自定义 OpenAPI 工具实战、第 5 篇多工具 Supervisor 协作）提供可确定性复现的外部 REST 服务底座。
+> 本工程遵循仓库 [ADR-0003](../../docs/adr/0003-co-located-dsl-and-isolated-examples.md) 与 [ADR-0004](../../docs/adr/0004-stage4-agent-dual-track-and-native-mcp.md) 独立依赖隔离决策：在 **Stage 4** 提供自定义 OpenAPI 工具 REST 底座，并在 **Stage 5（Phase C4）** 按模块化路由边界扩展了协议层 **前端鉴权代理层 (`BFF Proxy`)**（`service_proxy`），为 `examples/ts-chatflow-web/` 安全托管 Dify `app-*` 密钥并零缓冲透传 SSE 事件流。
 
 ---
 
@@ -47,9 +47,27 @@ cp .env.example .env
 - `NEBULAOPS_HOST`：监听地址（默认 `127.0.0.1`，供容器/局域网回调时可设为 `0.0.0.0`）
 - `NEBULAOPS_PORT`：监听端口（默认 `8080`）
 - `NEBULAOPS_PUBLIC_BASE_URL`：写入 OpenAPI `servers[0].url` 的访问基地址
-- `NEBULAOPS_API_KEY`：双鉴权共享测试令牌（不可留空）
+- `NEBULAOPS_API_KEY`：Stage 4 OpenAPI 双鉴权共享测试令牌（不可留空）
+- `DIFY_BASE_URL`：Stage 5 BFF 代理调用的 Dify Service API 基地址（如 `https://your-dify-domain.example.com/v1`）
+- `DIFY_CHATFLOW_API_KEY` / `DIFY_WORKFLOW_API_KEY`：Dify 应用密钥占位符（仅服务端持有；留空时仅 `/bff/v1/*` 返回 `503`，不阻塞 Stage 4 启动）
+- `NEBULAOPS_BFF_CLIENT_TOKEN`：可选前端调用 `/bff/v1/*` 时验证的客户端令牌（支持 `X-BFF-Token` 或 `Authorization: Bearer`）
+- `NEBULAOPS_CORS_ORIGINS`：允许跨域访问的前端源白名单（默认 `http://127.0.0.1:5174,http://localhost:5174`）
 
-### 2.3 启动服务与导出 OpenAPI 3.1 Schema
+### 2.3 Phase C4 新增 BFF 代理端点（已从 OpenAPI 工具 Schema 隐藏）
+
+| 方法与路径 | 上游 Dify Service API | 职责说明 |
+| :--- | :--- | :--- |
+| `GET /bff/v1/chatflow/parameters` | `GET /v1/parameters` | 拉取开场白、推荐问与输入参数 |
+| `POST /bff/v1/chatflow/messages` | `POST /v1/chat-messages` | 支持 `streaming` 零缓冲 SSE 透传与 `blocking` 模式 |
+| `POST /bff/v1/chatflow/tasks/{task_id}/stop` | `POST /v1/chat-messages/{task_id}/stop` | 中止进行中的流式生成任务 |
+| `GET /bff/v1/chatflow/conversations` | `GET /v1/conversations` | 分页查询用户会话列表 |
+| `DELETE /bff/v1/chatflow/conversations/{id}` | `DELETE /v1/conversations/{id}` | 删除指定历史会话 |
+| `POST /bff/v1/chatflow/conversations/{id}/name` | `POST /v1/conversations/{id}/name` | 重命名或自动生成会话标题 |
+| `GET /bff/v1/chatflow/history` | `GET /v1/messages` | 拉取会话上下文历史消息 |
+| `POST /bff/v1/workflow/run` | `POST /v1/workflows/run` | 代理触发 Workflow（`streaming` / `blocking`） |
+| `POST /bff/v1/workflow/tasks/{task_id}/stop` | `POST /v1/workflows/tasks/{task_id}/stop` | 中止运行中的 Workflow 任务 |
+
+### 2.4 启动服务与导出 OpenAPI 3.1 Schema
 
 ```bash
 # 1. 启动本地 OpenAPI 后端服务
@@ -67,17 +85,18 @@ uv run nebulaops-api export-openapi --server-url "http://127.0.0.1:8080"
 
 ```text
 src/nebulaops_api/
-├── config.py     # 环境变量与服务基地址配置解析
-├── auth.py       # Custom Header / Bearer / Query 参数鉴权依赖
-├── models.py     # Dify Schema 兼容的 Pydantic v2 请求响应模型
-├── store.py      # 线程安全内存态状态与种子数据
-├── app.py        # OpenAPI 3.1 应用工厂与非空 servers 注入
-├── cli.py        # serve / export-openapi 命令行入口
-└── routers/      # 按业务与阶段边界拆分的模块化路由注册中心
+├── config.py       # 环境变量、Service API 基地址与 CORS/超时配置解析
+├── auth.py         # Stage 4 双鉴权与 Stage 5 BFF 客户端可选令牌校验
+├── models.py       # OpenAPI 模型与 BFF 代理请求 Pydantic v2 模型
+├── proxy_client.py # Dify Service API 异步客户端与零缓冲 SSE 透传封装
+├── store.py        # 线程安全内存态状态与种子数据
+├── app.py          # OpenAPI 3.1 应用工厂、CORS 中间件与测试传输注入缝
+├── cli.py          # serve / export-openapi 命令行入口
+└── routers/        # 按业务与阶段边界拆分的模块化路由注册中心（含 service_proxy）
 ```
 
 > [!NOTE] 后续阶段扩展点
-> `routers/__init__.py` 已按架构边界拆出集中路由注册函数：后续 Stage 5（Phase C4 Service API SSE 流式代理与 Phase C5 异步 Webhook 回调接收端）将在独立 `service_proxy` / `webhooks` 路由模块挂载，而不混入当前 OpenAPI 工具分组。
+> `routers/__init__.py` 已按架构边界拆出集中路由注册函数：当前 Phase C4 已落地 `service_proxy` Router（`include_in_schema=False` 保持 Stage 4 导出 OpenAPI Schema 洁净），Phase C5 异步 Webhook 回调接收端将继续挂载在独立 `webhooks` 模块。
 
 ---
 

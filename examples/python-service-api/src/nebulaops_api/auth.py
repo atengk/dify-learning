@@ -31,6 +31,12 @@ QUERY_PARAM_SCHEME = APIKeyQuery(
     description="查询参数令牌（适配 Dify api_key_query 模式）",
     auto_error=False,
 )
+BFF_CLIENT_TOKEN_SCHEME = APIKeyHeader(
+    name="X-BFF-Token",
+    scheme_name="NebulaBffClientAuth",
+    description="BFF 客户端代理访问令牌（仅当配置 NEBULAOPS_BFF_CLIENT_TOKEN 时强制校验）",
+    auto_error=False,
+)
 
 
 def _get_settings(request: Request) -> ApiSettings:
@@ -133,3 +139,46 @@ def verify_query_auth(
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="查询参数 API 令牌无效")
 
     return "query_param"
+
+
+def verify_bff_client_auth(
+    request: Request,
+    bff_token: str | None = Security(BFF_CLIENT_TOKEN_SCHEME),
+    bearer_creds: HTTPAuthorizationCredentials | None = Security(BEARER_HEADER_SCHEME),
+) -> str:
+    """
+    校验前端调用 BFF 代理路由的可选客户端令牌（支持 X-BFF-Token 与 Bearer）。
+
+    规则说明：
+    - 未配置 NEBULAOPS_BFF_CLIENT_TOKEN 时放行本地开发演示并标识为 open_demo；
+    - 已配置令牌时，缺省或空白凭据返回 HTTP 401，令牌不匹配或方案非法返回 HTTP 403。
+    """
+    settings = _get_settings(request)
+    expected_token = settings.bff_client_token.strip()
+    if not expected_token:
+        return "open_demo"
+
+    if bff_token is not None:
+        candidate = bff_token.strip()
+        if not candidate:
+            raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="BFF 客户端令牌不能为空")
+        if _tokens_match(candidate, expected_token):
+            return "bff_header"
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="BFF 客户端令牌无效")
+
+    raw_auth = request.headers.get("Authorization")
+    if bearer_creds is not None:
+        if _tokens_match(bearer_creds.credentials.strip(), expected_token):
+            return "bff_bearer"
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="BFF Bearer 客户端令牌无效")
+
+    if raw_auth is not None:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="不支持的 Authorization 鉴权方案，请使用 X-BFF-Token 或 Bearer",
+        )
+
+    raise HTTPException(
+        status_code=status.HTTP_401_UNAUTHORIZED,
+        detail="缺少 BFF 客户端鉴权凭据（请提供 X-BFF-Token 或 Authorization: Bearer）",
+    )

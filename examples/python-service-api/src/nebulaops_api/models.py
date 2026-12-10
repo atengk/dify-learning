@@ -11,7 +11,7 @@ NebulaOps 运维业务与审计探针 Pydantic v2 请求响应模型定义。
 
 from __future__ import annotations
 
-from typing import Literal
+from typing import Any, Literal
 
 from pydantic import BaseModel, Field
 
@@ -125,3 +125,42 @@ class ResetStateResponse(BaseModel):
 
     status: Literal["reset"] = Field(default="reset", description="重置完成状态")
     restored_tickets: int = Field(..., ge=0, description="重置后的种子工单数量")
+
+
+class BffChatMessageRequest(BaseModel):
+    """前端经由 BFF 发起 Chatflow 对话的请求载荷。"""
+
+    query: str = Field(..., min_length=1, max_length=16000, description="用户提问内容")
+    inputs: dict[str, Any] = Field(default_factory=dict, description="应用开始节点变量键值对")
+    response_mode: Literal["streaming", "blocking"] = Field(
+        default="streaming",
+        description="响应模式：streaming（SSE 流式）或 blocking（阻塞 JSON）",
+    )
+    conversation_id: str = Field(default="", description="多轮会话 UUID；留空则创建新会话")
+    user: str = Field(default="nebulaops-web-demo", min_length=1, max_length=128, description="终端用户标识")
+    auto_generate_name: bool = Field(default=True, description="是否自动生成会话标题")
+
+
+class BffUserScopedRequest(BaseModel):
+    """仅携带终端用户标识的 BFF 操作载荷（用于停止任务或删除会话）。"""
+
+    user: str = Field(default="nebulaops-web-demo", min_length=1, max_length=128, description="终端用户标识")
+
+
+class BffConversationRenameRequest(BaseModel):
+    """重命名会话请求载荷。"""
+
+    name: str = Field(default="", max_length=255, description="目标会话名称；auto_generate=true 时可留空")
+    auto_generate: bool = Field(default=False, description="是否交由模型自动生成标题")
+    user: str = Field(default="nebulaops-web-demo", min_length=1, max_length=128, description="终端用户标识")
+
+
+class BffWorkflowRunRequest(BaseModel):
+    """前端经由 BFF 触发 Workflow 执行的请求载荷。"""
+
+    inputs: dict[str, Any] = Field(default_factory=dict, description="工作流开始节点变量键值对")
+    response_mode: Literal["streaming", "blocking"] = Field(
+        default="streaming",
+        description="响应模式：streaming（SSE 节点流）或 blocking（阻塞 JSON）",
+    )
+    user: str = Field(default="nebulaops-web-demo", min_length=1, max_length=128, description="终端用户标识")

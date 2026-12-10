@@ -1,0 +1,19 @@
+{
+  "name": "ts-chatflow-web",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Dify Learning Stage 5 Phase C4 原生 TypeScript Service API SSE 流式客户端示例（零 UI 框架）",
+  "type": "module",
+  "scripts": {
+    "dev": "vite --port 5174",
+    "typecheck": "tsc --noEmit",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview --port 4174",
+    "test": "node --experimental-strip-types --test tests/sse.test.ts"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.0",
+    "typescript": "^5.7.3",
+    "vite": "^6.0.0"
+  }
+}
