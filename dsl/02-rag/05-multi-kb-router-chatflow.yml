@@ -1,0 +1,272 @@
+app:
+  description: Dify Learning Stage 2 第 5 篇演示对话流：演示问题重写、意图分类多知识库路由、Ops 现行版本 Metadata 硬过滤与上下文聚合答复。
+  icon: 🧭
+  icon_background: '#EEF4FF'
+  icon_type: emoji
+  mode: advanced-chat
+  name: dify-learning-s2-multi-kb-router
+  use_icon_as_answer_icon: false
+dependencies:
+- current_identifier: null
+  type: marketplace
+  value:
+    marketplace_plugin_unique_identifier: langgenius/tongyi:0.2.31@926fd1a0b74653a701d3577565ee8cd7a31b4ff82ac6553e1a45c50f9135ec0b
+    version: null
+kind: app
+version: 0.7.0
+workflow:
+  conversation_variables: []
+  environment_variables: []
+  features:
+    opening_statement: |-
+      你好！我是星云智算（NebulaOps）多知识库智能路由助手。
+      我会先对你的问题做标准化重写，再自动路由至「产品规格与报价」「现行运维变更规范（v3.2）」或「售后故障 FAQ」知识库完成检索与引用答复。
+    retriever_resource:
+      enabled: true
+    sensitive_word_avoidance:
+      enabled: false
+    speech_to_text:
+      enabled: false
+    suggested_questions:
+    - 想把 70B 大模型搬到自己机房跑，最省钱的显卡底座怎么配？
+    - 当前现行规范下，P99 延迟超过多少毫秒并持续几分钟必须自动回滚？
+    - 流式输出才几秒就报 ERR-5038 超时怎么办？
+    suggested_questions_after_answer:
+      enabled: true
+  graph:
+    edges:
+    - id: e-start-rewrite
+      source: '1760000005001'
+      sourceHandle: source
+      target: '1760000005002'
+      targetHandle: target
+      type: custom
+    - id: e-rewrite-classifier
+      source: '1760000005002'
+      sourceHandle: source
+      target: '1760000005003'
+      targetHandle: target
+      type: custom
+    - id: e-cls-product
+      source: '1760000005003'
+      sourceHandle: cls_product
+      target: '1760000005004'
+      targetHandle: target
+      type: custom
+    - id: e-cls-ops
+      source: '1760000005003'
+      sourceHandle: cls_ops
+      target: '1760000005005'
+      targetHandle: target
+      type: custom
+    - id: e-cls-support
+      source: '1760000005003'
+      sourceHandle: cls_support
+      target: '1760000005006'
+      targetHandle: target
+      type: custom
+    - id: e-product-agg
+      source: '1760000005004'
+      sourceHandle: source
+      target: '1760000005007'
+      targetHandle: target
+      type: custom
+    - id: e-ops-agg
+      source: '1760000005005'
+      sourceHandle: source
+      target: '1760000005007'
+      targetHandle: target
+      type: custom
+    - id: e-support-agg
+      source: '1760000005006'
+      sourceHandle: source
+      target: '1760000005007'
+      targetHandle: target
+      type: custom
+    - id: e-agg-llm
+      source: '1760000005007'
+      sourceHandle: source
+      target: '1760000005008'
+      targetHandle: target
+      type: custom
+    - id: e-llm-answer
+      source: '1760000005008'
+      sourceHandle: source
+      target: '1760000005009'
+      targetHandle: target
+      type: custom
+    nodes:
+    - id: '1760000005001'
+      position: {x: 60, y: 240}
+      type: custom
+      data:
+        type: start
+        title: 开始
+        variables: []
+    - id: '1760000005002'
+      position: {x: 340, y: 240}
+      type: custom
+      data:
+        type: llm
+        title: 问题重写 (Query Rewrite)
+        model:
+          provider: langgenius/tongyi/tongyi
+          name: qwen3.8-flash
+          mode: chat
+          completion_params:
+            temperature: 0.1
+        memory:
+          query_prompt_template: '{{#sys.query#}}'
+          window:
+            enabled: true
+            size: 5
+        prompt_template:
+        - id: rewrite-sys
+          role: system
+          text: |-
+            你是企业知识库检索问题重写器。
+            请结合最近对话上下文，仅当问题涉及产品规格/报价/部署、运维变更规范或故障排查时，将口语化或含指代词的提问改写为包含精准术语（如 Nebula-Lite/Pro/Enterprise-Max、私有化 70B GPU L40S/H100、P0/P1 变更审批、P99/HTTP 5xx 回滚阈值、ERR-4012/5038/2091/6104/3025 等）的独立检索问句。
+            若问题明显与技术/产品/运维无关（如食堂菜单、个人报销、高铁车次、生活闲聊），必须原样输出用户原句，严禁强行拼接品牌名或“知识库”前缀。
+            要求：只输出一行改写结果，不要回答问题，也不要附加任何解释或引号。
+        context:
+          enabled: false
+          variable_selector: []
+        vision:
+          enabled: false
+    - id: '1760000005003'
+      position: {x: 640, y: 220}
+      type: custom
+      data:
+        type: question-classifier
+        title: 多知识库意图分类器
+        query_variable_selector: ['1760000005002', 'text']
+        model:
+          provider: langgenius/tongyi/tongyi
+          name: qwen3.8-flash
+          mode: chat
+          completion_params:
+            temperature: 0.1
+        classes:
+        - id: cls_product
+          name: 产品规格与报价（版本选择、并发 QPS 上限、SLA、年度折扣、私有化 GPU 显卡配置、边缘网关包与退款流控）
+        - id: cls_ops
+          name: 生产变更管理与运维红线规范（P0/P1/P2 审批、常规变更时间窗口、封网保护、HTTP 5xx 与 P99 延迟回滚红线及复盘时效）
+        - id: cls_support
+          name: 售后故障排查与报错处理 FAQ（ERR-4012/ERR-5038/ERR-2091/ERR-6104/ERR-3025、401 鉴权、Nginx 504、PDF 卡排队、SSRF 拦截）
+        instruction: 请严格依据用户问题涉及的核心主题归类；若包含通用闲聊或食堂/个人申报等域外问题，也优先归入最接近的业务域由下游检索阈值拦截拒答。
+    - id: '1760000005004'
+      position: {x: 980, y: 40}
+      type: custom
+      data:
+        type: knowledge-retrieval
+        title: 检索：产品规格与报价库
+        dataset_ids:
+        # 脱敏占位 UUID：导入后替换为您的 dify-learning-s2-kb-product 数据集 ID
+        - 00000000-0000-0000-0000-000000000001
+        query_variable_selector: ['1760000005002', 'text']
+        retrieval_mode: multiple
+        multiple_retrieval_config:
+          top_k: 4
+          reranking_enable: true
+          reranking_mode: reranking_model
+          reranking_model:
+            provider: langgenius/tongyi/tongyi
+            model: gte-rerank-v2
+          score_threshold: 0.25
+    - id: '1760000005005'
+      position: {x: 980, y: 240}
+      type: custom
+      data:
+        type: knowledge-retrieval
+        title: 检索：现行运维规范库 (active+v3.2)
+        dataset_ids:
+        # 脱敏占位 UUID：导入后替换为您的 dify-learning-s2-kb-ops 数据集 ID
+        - 00000000-0000-0000-0000-000000000002
+        query_variable_selector: ['1760000005002', 'text']
+        retrieval_mode: multiple
+        multiple_retrieval_config:
+          top_k: 4
+          reranking_enable: true
+          reranking_mode: reranking_model
+          reranking_model:
+            provider: langgenius/tongyi/tongyi
+            model: gte-rerank-v2
+          score_threshold: 0.20
+        metadata_filtering_mode: manual
+        metadata_filtering_conditions:
+          logical_operator: and
+          conditions:
+          - name: status
+            comparison_operator: is
+            value: active
+          - name: effective_year
+            comparison_operator: '≥'
+            value: 2025
+    - id: '1760000005006'
+      position: {x: 980, y: 440}
+      type: custom
+      data:
+        type: knowledge-retrieval
+        title: 检索：售后故障 FAQ 库
+        dataset_ids:
+        # 脱敏占位 UUID：导入后替换为您的 dify-learning-s2-kb-support 数据集 ID
+        - 00000000-0000-0000-0000-000000000003
+        query_variable_selector: ['1760000005002', 'text']
+        retrieval_mode: multiple
+        multiple_retrieval_config:
+          top_k: 4
+          reranking_enable: true
+          reranking_mode: reranking_model
+          reranking_model:
+            provider: langgenius/tongyi/tongyi
+            model: gte-rerank-v2
+          score_threshold: 0.25
+    - id: '1760000005007'
+      position: {x: 1320, y: 240}
+      type: custom
+      data:
+        type: variable-aggregator
+        title: 召回上下文聚合器
+        output_type: array[object]
+        variables:
+        - ['1760000005004', 'result']
+        - ['1760000005005', 'result']
+        - ['1760000005006', 'result']
+    - id: '1760000005008'
+      position: {x: 1620, y: 240}
+      type: custom
+      data:
+        type: llm
+        title: 依据召回片段生成答复
+        model:
+          provider: langgenius/tongyi/tongyi
+          name: qwen3.8-flash
+          mode: chat
+          completion_params:
+            temperature: 0.2
+        prompt_template:
+        - id: ans-sys
+          role: system
+          text: |-
+            你是星云智算（NebulaOps）企业智能技术支持助手。
+            请严格基于上下文中提供的知识库检索切片（{{#context#}}）回答用户问题：
+            1. 优先说明当前依据的标准版本、产品版本或错误编号；
+            2. 所有数字、价格、审批人、回滚红线与排错命令必须忠实于检索切片，严禁编造；
+            3. 若检索上下文为空或与用户问题完全无关（如食堂菜单、个人税务、高铁时刻等），必须明确回复：“当前官方知识库未检索到相关权威资料，无法提供准确解答，请核对提问范围或联系人工支持。”
+        - id: ans-user
+          role: user
+          text: |-
+            用户原始提问：{{#sys.query#}}
+            标准化检索问句：{{#1760000005002.text#}}
+        context:
+          enabled: true
+          variable_selector: ['1760000005007', 'output']
+        vision:
+          enabled: false
+    - id: '1760000005009'
+      position: {x: 1920, y: 240}
+      type: custom
+      data:
+        type: answer
+        title: 直接回复
+        answer: '{{#1760000005008.text#}}'

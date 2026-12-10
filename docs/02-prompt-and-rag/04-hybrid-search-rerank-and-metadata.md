@@ -5,8 +5,8 @@ prev:
   text: Dify 1.x Knowledge Pipeline 知识管线实战
   link: /02-prompt-and-rag/03-knowledge-pipeline
 next:
-  text: Stage 3 导读
-  link: /03-workflow/
+  text: 多知识库路由与 RAG 效果评估调优
+  link: /02-prompt-and-rag/05-multi-kb-routing-and-rag-eval
 ---
 
 # 混合检索、Rerank 重排与元数据过滤
@@ -239,5 +239,5 @@ with DifyDatasetClient("https://your-dify-domain.example.com", "dataset-YOUR_DAT
 | 关联载体 | 路径 / 导航 |
 | :--- | :--- |
 | **上一篇（Knowledge Pipeline）** | [Dify 1.x Knowledge Pipeline 知识管线实战](./03-knowledge-pipeline.md) |
-| **Stage 3 导读（工作流编排）** | [Stage 3 导读](../03-workflow/index.md) |
+| **下一篇（多库路由与 RAG 评测）** | [多知识库路由与 RAG 效果评估调优](./05-multi-kb-routing-and-rag-eval.md) |
 | **可控语料与 `/retrieve` 评测工程** | `examples/rag-corpus`（含 `eval_queries.json` 与 `client.py`） |

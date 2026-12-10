@@ -2,8 +2,8 @@
 title: Stage 3 导读
 order: 0
 prev:
-  text: 混合检索、Rerank 重排与元数据过滤
-  link: /02-prompt-and-rag/04-hybrid-search-rerank-and-metadata
+  text: 多知识库路由与 RAG 效果评估调优
+  link: /02-prompt-and-rag/05-multi-kb-routing-and-rag-eval
 next:
   text: Stage 4 导读
   link: /04-agent-and-tools/
