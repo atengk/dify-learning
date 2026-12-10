@@ -2,8 +2,8 @@
 title: Stage 3 导读
 order: 0
 prev:
-  text: Dify 1.x Knowledge Pipeline 知识管线实战
-  link: /02-prompt-and-rag/03-knowledge-pipeline
+  text: 混合检索、Rerank 重排与元数据过滤
+  link: /02-prompt-and-rag/04-hybrid-search-rerank-and-metadata
 next:
   text: Stage 4 导读
   link: /04-agent-and-tools/

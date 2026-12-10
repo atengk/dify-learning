@@ -5,8 +5,8 @@ prev:
   text: 知识库索引模式与文档分段清洗实战
   link: /02-prompt-and-rag/02-indexing-and-chunking
 next:
-  text: Stage 3 导读
-  link: /03-workflow/
+  text: 混合检索、Rerank 重排与元数据过滤
+  link: /02-prompt-and-rag/04-hybrid-search-rerank-and-metadata
 ---
 
 # Dify 1.x Knowledge Pipeline 知识管线实战
@@ -216,6 +216,6 @@ $yaml = Get-Content -Path "dsl/02-rag/03-knowledge-pipeline.yml" -Raw -Encoding 
 
 | 关联载体 | 仓库路径 / 说明 |
 | :--- | :--- |
-| **Stage 3 导读（工作流核心编排）** | [Stage 3 导读](../03-workflow/index.md) — 承接本篇已入库的 `dify-learning-s2-pipeline` 数据集进入生产级分支与节点编排 |
+| **下一篇（混合检索与 Metadata 过滤）** | [混合检索、Rerank 重排与元数据过滤](./04-hybrid-search-rerank-and-metadata.md) — 基于 `dify-learning-s2-pipeline` 及隔离语料继续打通重排与元数据硬过滤防线 |
 | **可导入 Knowledge Pipeline 模板** | `dsl/02-rag/03-knowledge-pipeline.yml`（已脱敏，Dify v1.20.0 导出一键重导入验证通过） |
 | **可控评测语料工程** | `examples/rag-corpus`（含本篇 `.pdf` 与 `.md` 测试夹具） |
