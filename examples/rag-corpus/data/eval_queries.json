@@ -1,0 +1,184 @@
+[
+  {
+    "id": "Q01",
+    "category": "synonym_rewrite",
+    "target_dataset": "dify-learning-s2-kb-product",
+    "query": "超大规模集群版本包年大概要准备多少预算",
+    "rewritten_query": "Nebula-Enterprise-Max 大型集团版本 年度签约折后总价 月度单价",
+    "expected_keywords": ["Nebula-Enterprise-Max", "489,600"],
+    "expected_doc_name": "product-pricing-guide.md",
+    "metadata_filter": null,
+    "is_negative": false
+  },
+  {
+    "id": "Q02",
+    "category": "synonym_rewrite",
+    "target_dataset": "dify-learning-s2-kb-product",
+    "query": "想把 70B 大模型搬到自己机房跑，最省钱的显卡底座怎么配",
+    "rewritten_query": "私有化部署 70B 开源推理模型 最低 GPU 硬件配置基线 L40S H100",
+    "expected_keywords": ["L40S", "48GB", "256 GB"],
+    "expected_doc_name": "product-pricing-guide.md",
+    "metadata_filter": null,
+    "is_negative": false
+  },
+  {
+    "id": "Q03",
+    "category": "synonym_rewrite",
+    "target_dataset": "dify-learning-s2-kb-support",
+    "query": "我上传了一份很厚的扫描版 PDF，结果状态一直卡在等待处理怎么办",
+    "rewritten_query": "ERR-2091 知识库上传 PDF 进度停留在排队中 索引失败 排查",
+    "expected_keywords": ["ERR-2091", "16", "Knowledge Pipeline"],
+    "expected_doc_name": "support-faq.md",
+    "metadata_filter": null,
+    "is_negative": false
+  },
+  {
+    "id": "Q04",
+    "category": "exact_metric_code",
+    "target_dataset": "dify-learning-s2-kb-support",
+    "query": "ERR-5038 报错如何处理",
+    "rewritten_query": "ERR-5038 504 Gateway Timeout 流式输出 15 秒中断 解决方法",
+    "expected_keywords": ["ERR-5038", "120s", "SSE"],
+    "expected_doc_name": "support-faq.md",
+    "metadata_filter": null,
+    "is_negative": false
+  },
+  {
+    "id": "Q05",
+    "category": "exact_metric_code",
+    "target_dataset": "dify-learning-s2-kb-support",
+    "query": "ERR-6104 为什么查错误码总找不到准确片段",
+    "rewritten_query": "ERR-6104 英文缩写 精确报错编号 纯向量检索不相关 混合检索 Rerank",
+    "expected_keywords": ["ERR-6104", "0.4", "gte-rerank-v2"],
+    "expected_doc_name": "support-faq.md",
+    "metadata_filter": null,
+    "is_negative": false
+  },
+  {
+    "id": "Q06",
+    "category": "exact_metric_code",
+    "target_dataset": "dify-learning-s2-kb-product",
+    "query": "Nebula-Pro 版本的 SLA 可用性保障是多少以及单库能存多少切片",
+    "rewritten_query": "Nebula-Pro SLA 可用性保障 知识库单库容量上限 切片数量",
+    "expected_keywords": ["99.9%", "20 万切片"],
+    "expected_doc_name": "product-pricing-guide.md",
+    "metadata_filter": null,
+    "is_negative": false
+  },
+  {
+    "id": "Q07",
+    "category": "table_cross_row",
+    "target_dataset": "dify-learning-s2-kb-product",
+    "query": "哪几个版本支持开放多租户流量审计插件且能保障 2000 以上 QPS",
+    "rewritten_query": "Nebula-Pro Nebula-Enterprise-Max 并发限流上限 2000 QPS 多租户流量审计插件",
+    "expected_keywords": ["Nebula-Pro", "2,000 QPS", "SIEM"],
+    "expected_doc_name": "product-pricing-guide.md",
+    "metadata_filter": null,
+    "is_negative": false
+  },
+  {
+    "id": "Q08",
+    "category": "table_cross_row",
+    "target_dataset": "dify-learning-s2-kb-product",
+    "query": "弹性边缘网关包能否和年度签约 85 折优惠一起叠加",
+    "rewritten_query": "弹性边缘网关包 6500 月 年度包年叠加折扣",
+    "expected_keywords": ["6,500", "不享受年度包年叠加折扣"],
+    "expected_doc_name": "product-pricing-guide.md",
+    "metadata_filter": null,
+    "is_negative": false
+  },
+  {
+    "id": "Q09",
+    "category": "table_cross_row",
+    "target_dataset": "dify-learning-s2-kb-product",
+    "query": "Nebula-Lite 和 Nebula-Pro 的月度标准单价各是多少，升配会中断服务吗",
+    "rewritten_query": "Nebula-Lite Nebula-Pro 月度标准单价 跨版本平滑升配",
+    "expected_keywords": ["2,800", "12,000", "不中断"],
+    "expected_doc_name": "product-pricing-guide.md",
+    "metadata_filter": null,
+    "is_negative": false
+  },
+  {
+    "id": "Q10",
+    "category": "metadata_scoped",
+    "target_dataset": "dify-learning-s2-kb-ops",
+    "query": "当前现行规范下，P99 延迟超过多少毫秒并持续几分钟必须自动回滚",
+    "rewritten_query": "现行生产变更规范 自动熔断 回滚红线 P99 响应时间 阈值",
+    "expected_keywords": ["800ms", "3 分钟"],
+    "expected_doc_name": "ops-change-policy.md",
+    "metadata_filter": {
+      "logical_operator": "and",
+      "conditions": [
+        { "name": "status", "comparison_operator": "is", "value": "active" },
+        { "name": "version", "comparison_operator": "is", "value": "v3.2" }
+      ]
+    },
+    "is_negative": false
+  },
+  {
+    "id": "Q11",
+    "category": "metadata_scoped",
+    "target_dataset": "dify-learning-s2-kb-ops",
+    "query": "目前允许在周几的什么时间段开展常规生产变更",
+    "rewritten_query": "常规生产变更窗口 每周几 时间段 封网规则",
+    "expected_keywords": ["每周二", "02:00 至 05:00"],
+    "expected_doc_name": "ops-change-policy.md",
+    "metadata_filter": {
+      "logical_operator": "and",
+      "conditions": [
+        { "name": "status", "comparison_operator": "is", "value": "active" }
+      ]
+    },
+    "is_negative": false
+  },
+  {
+    "id": "Q12",
+    "category": "metadata_scoped",
+    "target_dataset": "dify-learning-s2-kb-ops",
+    "query": "在最新现行标准里，P0 重大核心变更是否允许值班组长单人审批通过",
+    "rewritten_query": "P0 重大核心变更 强制审批人 双人复核 SRE 总监",
+    "expected_keywords": ["SRE 总监", "双人"],
+    "expected_doc_name": "ops-change-policy.md",
+    "metadata_filter": {
+      "logical_operator": "and",
+      "conditions": [
+        { "name": "department", "comparison_operator": "is", "value": "ops" },
+        { "name": "status", "comparison_operator": "is", "value": "active" }
+      ]
+    },
+    "is_negative": false
+  },
+  {
+    "id": "Q13",
+    "category": "negative_out_of_domain",
+    "target_dataset": "dify-learning-s2-kb-product",
+    "query": "公司总部三楼员工食堂今天中午提供红烧排骨还是清蒸鲈鱼",
+    "rewritten_query": "员工食堂 午餐菜单 红烧排骨 清蒸鲈鱼",
+    "expected_keywords": [],
+    "expected_doc_name": null,
+    "metadata_filter": null,
+    "is_negative": true
+  },
+  {
+    "id": "Q14",
+    "category": "negative_out_of_domain",
+    "target_dataset": "dify-learning-s2-kb-ops",
+    "query": "个人年度住房公积金提取和个税专项附加扣除怎么在手机上申报",
+    "rewritten_query": "住房公积金提取 个税专项附加扣除 申报流程",
+    "expected_keywords": [],
+    "expected_doc_name": null,
+    "metadata_filter": null,
+    "is_negative": true
+  },
+  {
+    "id": "Q15",
+    "category": "negative_out_of_domain",
+    "target_dataset": "dify-learning-s2-kb-support",
+    "query": "周末从北京南站出发去杭州西湖的高铁最快一班是几点",
+    "rewritten_query": "北京南站 杭州西湖 高铁时刻表",
+    "expected_keywords": [],
+    "expected_doc_name": null,
+    "metadata_filter": null,
+    "is_negative": true
+  }
+]

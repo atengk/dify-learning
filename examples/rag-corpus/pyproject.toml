@@ -1,0 +1,33 @@
+[project]
+name = "rag-corpus"
+version = "0.1.0"
+description = "Dify Learning Stage 2 隔离合成企业 RAG 语料初始化与检索评测工程"
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = [
+    "httpx>=0.27.2",
+    "pypdf>=5.1.0",
+    "python-docx>=1.1.2",
+    "python-dotenv>=1.0.1",
+    "pydantic>=2.9.0",
+    "reportlab>=4.2.5",
+]
+
+[dependency-groups]
+dev = [
+    "pytest>=8.3.0",
+]
+
+[project.scripts]
+rag-corpus = "rag_corpus.cli:main"
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/rag_corpus"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]

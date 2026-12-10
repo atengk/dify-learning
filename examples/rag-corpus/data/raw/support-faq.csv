@@ -1,0 +1,6 @@
+error_code,category,symptom,root_cause,resolution
+ERR-4012,鉴权异常,调用推理网关或知识库 API 时持续返回 401 Unauthorized，并提示 token expired,客户端复用了超过 24 小时未刷新的临时会话令牌，或环境变量误填了控制台登录密码而非 Dataset/Service API Key,检查请求头 Authorization Bearer 前缀是否为 dataset- 或 app- 开头，并轮换更新有效长期 API Key 后重试
+ERR-5038,推理超时,长文本问答偶发 504 Gateway Timeout 且前端流式输出在 15 秒后中断,并发流量突增导致后端推理队列冷启动等待超过反向代理默认 15s read_timeout，或请求未启用流式 SSE 响应,开启 SSE 流式传输并将网关代理读取超时调整至 120s 以上；如并发超过单机上限需升配网关限流包
+ERR-2091,索引异常,知识库上传大型 PDF 或 Word 文档后进度长期停留在排队中或索引失败,文档内嵌超大扫描图片导致内置 OCR 解析超时，或默认 Embedding 批处理分块数超过网关限制,改用 Knowledge Pipeline 先执行文本清洗与页眉剔除，在向量模型设置中下调每批最大分块数至 16 后重新索引
+ERR-6104,召回偏差,用户使用英文缩写或精确报错编号提问时，纯向量检索排名前 3 结果完全不相关,纯语义 Embedding 模型对孤立数字代码和专有错误码缺乏字面精确匹配能力,将知识库检索模式切换为混合检索（Hybrid Search），适当上调关键词全文权重至 0.4 并启用 gte-rerank-v2 重排
+ERR-3025,网络拦截,在工作流 HTTP 节点或外部数据源抓取节点请求公司内网服务时被提示连接被拒绝或 SSRF 拦截,Dify 默认通过 ssrf_proxy 隔离沙箱外呼流量，私有保留网段未加入代理白名单,核对部署环境变量中 SSRF 代理白名单配置与端口放行策略，并确保测试服务监听可互通内网地址
