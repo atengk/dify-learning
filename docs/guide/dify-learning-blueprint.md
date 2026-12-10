@@ -48,6 +48,7 @@ dify-learning/
 │   ├── 04-agent/
 │   └── 05-projects/
 ├── examples/                             # 依赖隔离的可运行集成子工程（不污染根目录 package.json）
+│   ├── rag-corpus/                       # 脱敏合成企业 RAG 语料包、可控文档夹具与 Dataset API 建库/评测脚本
 │   ├── python-service-api/               # Python (FastAPI) Service API / Webhook / 自定义工具示例
 │   ├── python-mcp-server/                # Python 自定义 MCP Server 实战示例
 │   ├── ts-chatflow-web/                  # TypeScript 流式 SSE 对话集成示例
@@ -148,4 +149,26 @@ flowchart TD
 
 1. **Phase A（起步骨架与导航落地 · 已完成）**：创建 `docs/01-*` ~ `docs/05-*` 目录骨架与阶段导读页、更新 `docs/.vitepress/config.ts` 顶栏「学习路径 ▾」下拉与 `groupTitles` 映射、刷新 [快速起步与学习路线](./getting-started.md) 学习路线总览与站内入口。
 2. **Phase B（Stage 1 首轮实操与截图 · 已完成）**：已对接 Dify Community v1.20.0 实例及官方 `v1.20.0` 源码，通过 `difyctl` 与 `chrome-devtools-mcp` 完成 Stage 1 共 4 篇起步文档的实测核验、脱敏截图归档、撰写与构建验收。
-3. **Phase C（Stage 2 ~ Stage 5 逐阶段滚动交付）**：按 Stage 2 → 3 → 4 → 5 顺序逐阶段实操验证、同步产出 `dsl/` 与 `examples/` 并完成图文正文，每个阶段结束后执行 `pnpm typecheck` 与 `pnpm build` 验收。
+3. **Phase C（Stage 2 ~ Stage 5 分段滚动交付 · 拆分为 `Phase C1 ~ C5`）**：
+   为确保每次通过 `/to-spec -> /to-tickets` 拆分后，单个垂直切片恰好适配单次上下文窗口并产出约 220~350 行高密实战正文（含 1~2 张 Mermaid 图、2~4 张 1440×900 浅色脱敏截图及可运行工程/DSL），Phase C 按以下五个子阶段滚动交付：
+
+   - **统一切片与制品约束**：
+     - **常规篇「1 篇 = 1 切片」**：Stage 2、Stage 3、`04-01`/`03`/`05`、`05-02`/`03`/`04` 每篇独立成切片；
+     - **前置工程与重型项目「底座 + 实战双切片」**：涉及新建 `examples/` 子工程或 Stage 5 三大综合项目时，先由前置切片交付可运行工程与 DSL 联调验证，再由下游切片专注端到端截图、实战正文撰写与阶段收口；
+     - **`dsl/` 归档契约**：统一采用 `dsl/<阶段目录>/<序号>-<短语义名>.yml`（如 `dsl/02-rag/03-knowledge-pipeline.yml`、`dsl/05-projects/05-kb-support-chatflow.yml`），入库前须经 `difyctl check console_app dsl`（或实测导入）与 UUID/密钥脱敏核查；
+     - **`examples/` 技术栈与内网联调**：Python 子工程（`rag-corpus`、`python-service-api`、`python-mcp-server`、`project-kb-support`）统一采用 `uv` 管理（服务端采用 FastAPI + Pydantic v2 + 官方 `mcp` Python SDK，语料与接口脚本采用 `httpx` + `pytest`）；`ts-chatflow-web` 采用轻量 Vite + 原生 TypeScript 聚焦 SSE 流式协议解析（配 `tsc --noEmit`）。实操期间直接在本机同公司内网启动服务供 Dify 实机双向回调，文档与 DSL 统一脱敏为语义占位地址；
+     - **`python-service-api/` 增量演进**：`Phase C3` 先建 OpenAPI 工具后端 → `Phase C4` 增补 Service API SSE 代理 → `Phase C5` 增补异步 Webhook 回调路由。
+
+   - **`Phase C1`（Stage 2 · Prompt 与 RAG 管线，6 切片）**：
+     拆分为 1 个前置语料底座切片 + `01`~`05` 五篇实战切片，全程采用 `dify-learning-s2-*` 隔离命名与通义模型基线（`qwen3.8-flash` / `text-embedding-v4` / `gte-rerank-v2`）：
+     1）前置交付 `examples/rag-corpus/`（虚构企业“星云智算 / NebulaOps”多格式语料：`.md`/`.csv` 与脚本可控生成的含噪 `.docx`/`.pdf`、`eval_queries.json` 黄金评测集，以及对接标准公开 `/v1/datasets` 与 `/retrieve` 的幂等建库与 Hit@K 评测脚本），并在工作区按需安装 `langgenius/*` 官方提取、分块与数据源插件；
+     2）实战主线聚焦传统 **知识库 (Dataset)** 与 **知识管线 (Knowledge Pipeline)**（仅对 1.20.0 `knowledge_fs` / `knowledge-retrieval-v2` 做轻量边界对照），其中 `02-03` 优先实测 `local_file` + `Jina Reader` 出站连通并以内网分支流兜底，`02-05` 结合 Chatbot 多知识库召回与最小 Chatflow 路由演示输出 Hit@K 量化对照（不越界引入 Stage 5 Langfuse）；
+     3）向 `dsl/02-rag/` 归档 `01-prompt-lab-chatbot.yml`、`03-knowledge-pipeline.yml`、`05-multi-kb-router-chatflow.yml` 三份核心脱敏 YAML。
+   - **`Phase C2`（Stage 3 · Workflow 与 Chatflow 编排，预计 6 切片）**：
+     串行交付 `01`~`06` 六篇（变量生命周期、逻辑与结构化输出、异常分支容错、循环并发、Sandbox/HTTP 联动及 `difyctl` 单节点与草稿调试），全程通过 `difyctl` 建流测试并归档 `dsl/03-workflow/`。
+   - **`Phase C3`（Stage 4 · Agent 与工具生态，预计 7 切片）**：
+     先交付 `examples/python-service-api/`（OpenAPI 工具底座）与 `examples/python-mcp-server/` 两个工程切片，再串行交付 `01`~`05` 五篇并归档 `dsl/04-agent/`。
+   - **`Phase C4`（Stage 5 上半程 · 生产工程化与运维篇 `01`~`04`，预计 3~5 切片）**：
+     先交付 `examples/ts-chatflow-web/` 及 `python-service-api/` SSE 代理扩展切片，随后优先交付在本机与现网 Dify 实例即可完整实测的 `05-01` 与 `05-04`（备份升级架构基线、`difyctl` CI/CD 迁移与 Workspace Skill 治理）；若届时 Langfuse（`05-02`）或独立 Qdrant/pgvector 宿主机实验环境（`05-03`）暂未就绪，则按「先验证后入库」原则暂置对应篇目、保持跨栏翻页链自动跳过未发布页，**绝不阻塞 `Phase C5`**。
+   - **`Phase C5`（Stage 5 下半程 · 三大企业级项目实战 `05`~`07`，预计 6 切片）**：
+     将智能客服系统（含 `examples/project-kb-support/`）、长文档解析流水线与企业内部业务助手智能体分别拆为「配套服务 + DSL 实跑联调」与「端到端图文教程 + 阶段闭环」双切片，归档 `dsl/05-projects/` 并完成全站终验。
