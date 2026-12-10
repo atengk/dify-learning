@@ -50,9 +50,10 @@ dify-learning/
 │   └── 05-projects/
 ├── examples/                             # 依赖隔离的可运行集成子工程（不污染根目录 package.json）
 │   ├── rag-corpus/                       # 脱敏合成企业 RAG 语料包、可控文档夹具与 Dataset API 建库/评测脚本
-│   ├── python-service-api/               # Python (FastAPI) Service API / Webhook / 自定义工具示例
+│   ├── python-service-api/               # Python (FastAPI) OpenAPI 工具后端、Service API BFF 代理与异步 Webhook 回调示例
 │   ├── python-mcp-server/                # Python 自定义 MCP Server 实战示例
-│   ├── ts-chatflow-web/                  # TypeScript 流式 SSE 对话集成示例
+│   ├── ts-chatflow-web/                  # Vite + 原生 TypeScript 流式 SSE 对话与工作流集成示例
+│   ├── dify-cicd-ops/                    # 生产 HA Compose 模板、灾备恢复、difyctl CI/CD 脚本与 Workspace Skill 资产
 │   └── project-kb-support/               # 综合项目级配套服务代码
 ├── CONTEXT.md                            # 领域模型与统一词汇表
 └── AGENTS.md                             # 项目级开发、验证与脱敏规则
@@ -122,10 +123,10 @@ flowchart LR
 
 | 序号 | 拟定章节 | 核心理论与实战重点 | 截图 / 实测验证点 |
 | :--- | :--- | :--- | :--- |
-| `01` | Service API 与流式 SSE 后端集成实战 | `/chat-messages` 与 `/workflows/run` 契约、SSE 流式事件解析、会话持久化与鉴权代理层设计 | 实跑 `examples/ts-chatflow-web/` 与 `examples/python-service-api/` |
-| `02` | 应用可观测性、Langfuse 链路追踪与数据集评测 | Dify 内置标注日志、对接 Langfuse 观测 Token 成本与延时、构建回归评测集 | Langfuse / Dify 日志面板实测与指标核验 |
-| `03` | 平台生产运维：高可用加固与 Qdrant / pgvector 调优 | Docker Compose 生产化改造（外部 PG/Redis/Nginx TLS）、Sandbox 隔离、Qdrant 与 pgvector 参数调优 | 核验真实配置参数与压测/健康检查流程 |
-| `04` | Dify 版本升级、数据备份恢复与 `difyctl` CI/CD 迁移 | 数据库与存储卷冷/热备份策略、1.x 平滑升级 Checklist、跨环境 `difyctl` DSL 迁移与 Workspace Skill 治理 | 实测 `difyctl` 导入/导出与 `skill` 版本回滚命令 |
+| `01` | Service API 与流式 SSE 后端集成实战 | `应用服务接口 (Service API)`（`/chat-messages` 与 `/workflows/run`）契约、SSE 帧解析、会话持久化与 `前端鉴权代理层 (BFF Proxy)` | 实跑 `examples/ts-chatflow-web/` 与 `examples/python-service-api/`（`service_proxy`） |
+| `02` | 应用可观测性、Langfuse 链路追踪与数据集评测（Phase C4 暂置） | Dify `trace-langfuse`（OTLP/HTTP v4）链路追踪与回归评测（因社区版 Evaluation 返回 404 且单机未配 Langfuse，Phase C4 暂置） | 后续具备独立 Langfuse 环境后补齐实测闭环 |
+| `03` | 平台生产运维：高可用加固与 Qdrant / pgvector 调优 | `v1.20.0` 外部 PG/Redis（`docker-compose.override.yaml`）、Nginx TLS（`proxy_buffering off`）、Qdrant（`payload_m=16`）与 pgvector（`HNSW` / `PG_BIGM`）调优 | 在 `local-vm` 完成 Qdrant/pgvector 临时基准实测并恢复 `weaviate`，隔离核验 HA 与 TLS |
+| `04` | Dify 版本升级、数据备份恢复与 `difyctl` CI/CD 迁移 | `dify` / `dify_plugin` 双库冷热备份与隔离恢复、`dify-env-sync.py` 升级 Checklist、跨环境 `difyctl` DSL 迁移与 Workspace Skill 治理 | 实测 `examples/dify-cicd-ops/` 备份隔离恢复、`difyctl` 迁移与 `nebulaops-incident-triage` Skill 版本回滚 |
 | `05` | 【项目实战一】企业私有知识库智能客服系统 | Chatflow + 混合检索 + Rerank + 敏感词护栏 + 人工转接回调 + 鉴权 BFF 网关 | 完整 `dsl/05-projects/` + `examples/project-kb-support/` + 实景截图 |
 | `06` | 【项目实战二】自动化长文档解析与结构化提取流水线 | Workflow 并发迭代 + 分段摘要聚合 + Fail Branch 容错 + Webhook 异步回调业务系统 | 完整 DSL + Python 回调接收端实跑验证 |
 | `07` | 【项目实战三】企业内部业务助手智能体（OpenAPI + MCP） | Agent 调度企业内部只读/受控写操作 API 与 MCP 服务 + 操作确认护栏与审计日志 | 完整 DSL + MCP Server 实跑 + 全链路追踪截图 |
@@ -157,7 +158,7 @@ flowchart TD
      - **常规篇「1 篇 = 1 切片」**：Stage 2、Stage 3、`04-01`/`03`/`05`、`05-02`/`03`/`04` 每篇独立成切片；
      - **前置工程与重型项目「底座 + 实战双切片」**：涉及新建 `examples/` 子工程或 Stage 5 三大综合项目时，先由前置切片交付可运行工程与 DSL 联调验证，再由下游切片专注端到端截图、实战正文撰写与阶段收口；
      - **`dsl/` 归档契约**：统一采用 `dsl/<阶段目录>/<序号>-<短语义名>.yml`（如 `dsl/02-rag/03-knowledge-pipeline.yml`、`dsl/05-projects/05-kb-support-chatflow.yml`），入库前须经 `difyctl check console_app dsl`（或实测导入）与 UUID/密钥脱敏核查；
-     - **`examples/` 技术栈与内网联调**：Python 子工程（`rag-corpus`、`python-service-api`、`python-mcp-server`、`project-kb-support`）统一采用 `uv` 管理（服务端采用 FastAPI + Pydantic v2 + 官方 `mcp` Python SDK，语料与接口脚本采用 `httpx` + `pytest`）；`ts-chatflow-web` 采用轻量 Vite + 原生 TypeScript 聚焦 SSE 流式协议解析（配 `tsc --noEmit`）。实操期间直接在本地实验环境同一局域网（宿主机 ↔ `local-vm`）启动服务供 Dify 实机双向回调，文档与 DSL 统一脱敏为语义占位地址；
+     - **`examples/` 技术栈与内网联调**：Python 子工程（`rag-corpus`、`python-service-api`、`python-mcp-server`、`project-kb-support`）统一采用 `uv` 管理（服务端采用 FastAPI + Pydantic v2 + 官方 `mcp` Python SDK，语料与接口脚本采用 `httpx` + `pytest`）；`ts-chatflow-web` 采用轻量 Vite + 原生 TypeScript（零 UI 框架）聚焦 `fetch` + `ReadableStream` SSE 解析（配 `tsc --noEmit`、`vite build` 与解析器单测）；`dify-cicd-ops` 收纳生产 HA Compose 模板、灾备与 CI/CD 运维脚本及 Workspace Skill 目录。实操期间直接在本地实验环境同一局域网（宿主机 ↔ `local-vm`）启动服务供 Dify 实机双向回调，文档与 DSL 统一脱敏为语义占位地址；
      - **`python-service-api/` 增量演进**：`Phase C3` 先建 OpenAPI 工具后端 → `Phase C4` 增补 Service API SSE 代理 → `Phase C5` 增补异步 Webhook 回调路由。
 
    - **`Phase C1`（Stage 2 · Prompt 与 RAG 管线，6 切片）**：
@@ -172,7 +173,12 @@ flowchart TD
      1）依据 [ADR-0004](../adr/0004-stage4-agent-dual-track-and-native-mcp.md)，Agent 主线采用「经典 `agent-chat` + Workflow `Agent` 节点（`langgenius/agent`）」双轨实战（`Agents (BETA)` 仅作选型对照），`04-03` 聚焦插件消费侧依赖修复（`langgenius/json_process`）与凭证治理（`tavily` / `tongyi`），`04-04` 全面实操 Dify v1.20.0 原生双向 MCP（Client 接入与 App-as-MCP-Server 暴露）；
      2）`examples/python-service-api/`（FastAPI `:8081`，`uv` + `pytest` 零网络单测）先交付 NebulaOps `/healthz`、服务状态、工单读写、变更窗口与 Query 鉴权探针 5 组 REST 接口（兼容 `X-Nebula-Key`/`Bearer` Header 与 `?api_key=` Query 双鉴权，模块化 Router 预留 C4/C5 扩展缝）；`examples/python-mcp-server/`（官方 `mcp` SDK `FastMCP` Streamable HTTP `/mcp` `:8082` + Bearer 头校验）交付 3 个诊断工具与外部 Dify MCP Server 验收脚本；宿主机联调期间在 `local-vm` 配置 `ssrf_proxy` 精确 `/32` 白名单并于验收后复原；
      3）向 `dsl/04-agent/` 归档 8 份脱敏 YAML（`01-agent-chat-classic.yml`、`01-agent-node-strategy.yml`、`02-openapi-agent-chat.yml`、`03-plugin-dependency-demo.yml`、`04-mcp-client-workflow.yml`、`04-dify-mcp-server-workflow.yml`、`05-subflow-change-check.yml`、`05-multi-agent-supervisor.yml`），并在各章明确冷导入重绑定前置步骤。
-   - **`Phase C4`（Stage 5 上半程 · 生产工程化与运维篇 `01`~`04`，预计 3~5 切片）**：
-     先交付 `examples/ts-chatflow-web/` 及 `python-service-api/` SSE 代理扩展切片，随后优先交付在本机与现网 Dify 实例即可完整实测的 `05-01` 与 `05-04`（备份升级架构基线、`difyctl` CI/CD 迁移与 Workspace Skill 治理）；若届时 Langfuse（`05-02`）或独立 Qdrant/pgvector 宿主机实验环境（`05-03`）暂未就绪，则按「先验证后入库」原则暂置对应篇目、保持跨栏翻页链自动跳过未发布页，**绝不阻塞 `Phase C5`**。
+   - **`Phase C4`（Stage 5 上半程 · 生产工程化与运维篇 `01`/`03`/`04`，5 切片）**：
+     基于 `local-vm` 既有 `qdrant:v1.8.3`/`pgvector:pg16` 镜像与 Dify `v1.20.0` 源码核验，正式纳入 **`05-01`、`05-03`、`05-04`** 三篇交付，按蓝图降级规则**策略性暂置 `05-02`**（`v1.20.0` 已重构为 `trace-langfuse` OTLP/HTTP v4、社区版内置 Evaluation 返回 `404` 且 `local-vm` 剩余内存有限，保持 `05-01` ↔ `05-03` 跨篇翻页直连，绝不阻塞 `Phase C5`），按以下 5 个垂直切片顺序推进：
+     1）**Slice 1（协议层 BFF 与 TS SSE 底座）**：在 `examples/python-service-api/` 挂载 `service_proxy` Router（托管 `DIFY_*_API_KEY`、缺省对代理路由 `503` 快速失败且不破坏 Stage 4 启动/单测，支持可选 `NEBULAOPS_BFF_CLIENT_TOKEN` 与 CORS），新建零框架 `examples/ts-chatflow-web/`（Vite `/bff` 开发代理 + 原生 TS `fetch`/`ReadableStream` 解析器单测），复用 `dify-learning-s2-multi-kb-router` 与 `dify-learning-s3-cli-debug` 完成联调（不提前耦合 `05-05` 客服护栏与工单转接）；
+     2）**Slice 2（`05-01` 教程）**：基于 Slice 1 实测结果与脱敏截图交付 `05-production-and-projects/01-service-api-and-sse.md`；
+     3）**Slice 3（`05-03` 运维与向量调优）**：在 `local-vm` 依次切至 Qdrant 与 pgvector 对临时基准库采集索引元数据与查询延迟后彻底清理并恢复 `weaviate,postgresql,collaboration`，完成外部 PG（卸载 `postgresql` Profile）/ 外部 Redis（`docker-compose.override.yaml` 解除强依赖）/ Nginx TLS 与 `proxy_buffering off` 无损验证，落地 `examples/dify-cicd-ops/compose/` 与 `05-production-and-projects/03-production-ha-and-vector-tuning.md`；
+     4）**Slice 4（`dify-cicd-ops` 脚本与实机灾备/CI/CD 底座）**：完善 `examples/dify-cicd-ops/`（`backup/`、`cicd/`、`skills/nebulaops-incident-triage/`），实测 `dify` / `dify_plugin` 备份并恢复至临时隔离 `postgres:15-alpine` 容器校验完整性、核验 `dify-env-sync.py` 升级预检，跑通 `difyctl` DSL 迁移与 Workspace Skill `v1 -> v2 -> 回滚` 及 `--draft-hash` 冲突测试；
+     5）**Slice 5（`05-04` 教程与 `Phase C4` 收口）**：交付 `05-production-and-projects/04-upgrade-backup-and-cicd.md`，刷新 `05-production-and-projects/index.md` 状态徽标与跨篇 `prev`/`next` 链（跳过暂置 `05-02`），通过 `pnpm typecheck && pnpm build` 验收。
    - **`Phase C5`（Stage 5 下半程 · 三大企业级项目实战 `05`~`07`，预计 6 切片）**：
      将智能客服系统（含 `examples/project-kb-support/`）、长文档解析流水线与企业内部业务助手智能体分别拆为「配套服务 + DSL 实跑联调」与「端到端图文教程 + 阶段闭环」双切片，归档 `dsl/05-projects/` 并完成全站终验。
