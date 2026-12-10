@@ -1,0 +1,828 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "NebulaOps OpenAPI Tool Service",
+    "description": "Dify Learning Stage 4 自定义 OpenAPI 工具示例后端：提供星云智算服务健康与值班人查询、运维工单读写、变更冻结窗口校验及 Query 鉴权探针。",
+    "version": "0.1.0"
+  },
+  "servers": [
+    {
+      "url": "http://127.0.0.1:8080",
+      "description": "NebulaOps OpenAPI 服务访问基地址（可在导出或启动时覆盖）"
+    }
+  ],
+  "paths": {
+    "/healthz": {
+      "get": {
+        "tags": [
+          "System"
+        ],
+        "summary": "免鉴权系统健康探针",
+        "description": "检查 NebulaOps OpenAPI 后端存活状态与当前内存工单计数，无需鉴权即可访问。",
+        "operationId": "getSystemHealth",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HealthProbeResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/services": {
+      "get": {
+        "tags": [
+          "Services"
+        ],
+        "summary": "获取 NebulaOps 核心服务目录与状态概览",
+        "description": "列出已登记核心服务的健康状态、主值班工程师与实时错误率指标，用于定位可用服务标识。",
+        "operationId": "listServices",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServiceCatalogResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "NebulaCustomHeaderAuth": []
+          },
+          {
+            "NebulaBearerAuth": []
+          }
+        ]
+      }
+    },
+    "/api/v1/services/{service_name}/status": {
+      "get": {
+        "tags": [
+          "Services"
+        ],
+        "summary": "查询指定服务的健康状态与值班人",
+        "description": "根据服务名查询健康级别、当前值班工程师、通知渠道、5 分钟错误率与 P95 延迟。",
+        "operationId": "getServiceStatus",
+        "security": [
+          {
+            "NebulaCustomHeaderAuth": []
+          },
+          {
+            "NebulaBearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "service_name",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "description": "目标服务名，例如 gpu-scheduler、inference-gateway、vector-db、billing-core",
+              "title": "Service Name"
+            },
+            "description": "目标服务名，例如 gpu-scheduler、inference-gateway、vector-db、billing-core"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServiceStatusRecord"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/tickets": {
+      "get": {
+        "tags": [
+          "Tickets"
+        ],
+        "summary": "查询 NebulaOps 运维工单列表",
+        "description": "按可选服务名、工单状态或严重等级过滤查询运维工单；无匹配结果时返回空数组。",
+        "operationId": "listOpsTickets",
+        "security": [
+          {
+            "NebulaCustomHeaderAuth": []
+          },
+          {
+            "NebulaBearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "service_name",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "description": "按服务名筛选（留空则不过滤），例如 gpu-scheduler 或 inference-gateway",
+              "default": "",
+              "title": "Service Name"
+            },
+            "description": "按服务名筛选（留空则不过滤），例如 gpu-scheduler 或 inference-gateway"
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "description": "按工单状态筛选：open / investigating / resolved（留空则不过滤）",
+              "default": "",
+              "title": "Status"
+            },
+            "description": "按工单状态筛选：open / investigating / resolved（留空则不过滤）"
+          },
+          {
+            "name": "severity",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "description": "按严重等级筛选：low / medium / high / critical（留空则不过滤）",
+              "default": "",
+              "title": "Severity"
+            },
+            "description": "按严重等级筛选：low / medium / high / critical（留空则不过滤）"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TicketListResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Tickets"
+        ],
+        "summary": "创建标准化运维工单",
+        "description": "为指定 NebulaOps 服务创建可追溯的运维事件或变更申请工单，返回新建工单编号与详情。",
+        "operationId": "createOpsTicket",
+        "security": [
+          {
+            "NebulaCustomHeaderAuth": []
+          },
+          {
+            "NebulaBearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateTicketRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OpsTicketRecord"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/change-windows/check": {
+      "get": {
+        "tags": [
+          "ChangeWindows"
+        ],
+        "summary": "核查目标服务变更冻结窗口状态",
+        "description": "在提交发布或高危运维操作前，核查目标服务在指定时间是否处于变更冻结窗口并返回审批建议。",
+        "operationId": "checkChangeFreezeWindow",
+        "security": [
+          {
+            "NebulaCustomHeaderAuth": []
+          },
+          {
+            "NebulaBearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "service_name",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 2,
+              "description": "待核查的服务名，例如 gpu-scheduler、inference-gateway、vector-db、billing-core",
+              "title": "Service Name"
+            },
+            "description": "待核查的服务名，例如 gpu-scheduler、inference-gateway、vector-db、billing-core"
+          },
+          {
+            "name": "target_time",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "description": "可选 ISO-8601 核查时间（如 2026-12-10T22:00:00+08:00），留空则按服务端当前 UTC 时间评估",
+              "default": "",
+              "title": "Target Time"
+            },
+            "description": "可选 ISO-8601 核查时间（如 2026-12-10T22:00:00+08:00），留空则按服务端当前 UTC 时间评估"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChangeFreezeCheckResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/audit/query-auth-probe": {
+      "get": {
+        "tags": [
+          "Audit"
+        ],
+        "summary": "验证 Query 参数鉴权的审计探针",
+        "description": "专用于联调 Dify api_key_query 查询参数鉴权模式，仅在 URL 查询参数令牌匹配时返回审计回执。",
+        "operationId": "verifyQueryParamAuth",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/QueryAuthProbeResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "NebulaQueryParamAuth": []
+          }
+        ]
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "ChangeFreezeCheckResponse": {
+        "properties": {
+          "service_name": {
+            "type": "string",
+            "title": "Service Name",
+            "description": "待核查服务名"
+          },
+          "checked_at": {
+            "type": "string",
+            "title": "Checked At",
+            "description": "核查基准时间（ISO-8601）"
+          },
+          "frozen": {
+            "type": "boolean",
+            "title": "Frozen",
+            "description": "是否处于变更冻结状态"
+          },
+          "window_name": {
+            "type": "string",
+            "title": "Window Name",
+            "description": "命中或适用的变更策略窗口名称"
+          },
+          "policy_level": {
+            "type": "string",
+            "enum": [
+              "strict_freeze",
+              "approval_required",
+              "open_window"
+            ],
+            "title": "Policy Level",
+            "description": "变更管控等级"
+          },
+          "reason": {
+            "type": "string",
+            "title": "Reason",
+            "description": "判定原因与窗口时段说明"
+          },
+          "recommendation": {
+            "type": "string",
+            "title": "Recommendation",
+            "description": "对值班操作与工单审批的建议"
+          }
+        },
+        "type": "object",
+        "required": [
+          "service_name",
+          "checked_at",
+          "frozen",
+          "window_name",
+          "policy_level",
+          "reason",
+          "recommendation"
+        ],
+        "title": "ChangeFreezeCheckResponse",
+        "description": "变更冻结窗口核查结果。"
+      },
+      "CreateTicketRequest": {
+        "properties": {
+          "title": {
+            "type": "string",
+            "maxLength": 120,
+            "minLength": 2,
+            "title": "Title",
+            "description": "工单简明标题"
+          },
+          "service_name": {
+            "type": "string",
+            "maxLength": 64,
+            "minLength": 2,
+            "title": "Service Name",
+            "description": "目标 NebulaOps 服务名称"
+          },
+          "severity": {
+            "type": "string",
+            "enum": [
+              "low",
+              "medium",
+              "high",
+              "critical"
+            ],
+            "title": "Severity",
+            "description": "严重等级：low / medium / high / critical",
+            "default": "medium"
+          },
+          "summary": {
+            "type": "string",
+            "maxLength": 1000,
+            "minLength": 4,
+            "title": "Summary",
+            "description": "详细问题描述或操作诉求"
+          },
+          "requester": {
+            "type": "string",
+            "maxLength": 64,
+            "minLength": 1,
+            "title": "Requester",
+            "description": "提单人或触发智能体标识",
+            "default": "nebulaops-agent"
+          }
+        },
+        "type": "object",
+        "required": [
+          "title",
+          "service_name",
+          "summary"
+        ],
+        "title": "CreateTicketRequest",
+        "description": "创建运维工单请求载荷。"
+      },
+      "HTTPValidationError": {
+        "properties": {
+          "detail": {
+            "items": {
+              "$ref": "#/components/schemas/ValidationError"
+            },
+            "type": "array",
+            "title": "Detail"
+          }
+        },
+        "type": "object",
+        "title": "HTTPValidationError"
+      },
+      "HealthProbeResponse": {
+        "properties": {
+          "status": {
+            "type": "string",
+            "const": "ok",
+            "title": "Status",
+            "description": "服务运行状态",
+            "default": "ok"
+          },
+          "service": {
+            "type": "string",
+            "title": "Service",
+            "description": "服务标识符"
+          },
+          "version": {
+            "type": "string",
+            "title": "Version",
+            "description": "当前服务端版本"
+          },
+          "ticket_count": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Ticket Count",
+            "description": "当前内存工单总数"
+          }
+        },
+        "type": "object",
+        "required": [
+          "service",
+          "version",
+          "ticket_count"
+        ],
+        "title": "HealthProbeResponse",
+        "description": "免鉴权系统健康探针响应。"
+      },
+      "OpsTicketRecord": {
+        "properties": {
+          "ticket_id": {
+            "type": "string",
+            "title": "Ticket Id",
+            "description": "工单编号，如 INC-2026-0001"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title",
+            "description": "工单标题"
+          },
+          "service_name": {
+            "type": "string",
+            "title": "Service Name",
+            "description": "关联 NebulaOps 服务名"
+          },
+          "severity": {
+            "type": "string",
+            "enum": [
+              "low",
+              "medium",
+              "high",
+              "critical"
+            ],
+            "title": "Severity",
+            "description": "工单严重等级"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "open",
+              "investigating",
+              "resolved"
+            ],
+            "title": "Status",
+            "description": "工单处理状态"
+          },
+          "summary": {
+            "type": "string",
+            "title": "Summary",
+            "description": "故障现象或变更处置摘要"
+          },
+          "requester": {
+            "type": "string",
+            "title": "Requester",
+            "description": "提单发起方标识"
+          },
+          "created_at": {
+            "type": "string",
+            "title": "Created At",
+            "description": "工单创建 UTC ISO-8601 时间戳"
+          }
+        },
+        "type": "object",
+        "required": [
+          "ticket_id",
+          "title",
+          "service_name",
+          "severity",
+          "status",
+          "summary",
+          "requester",
+          "created_at"
+        ],
+        "title": "OpsTicketRecord",
+        "description": "运维工单明细记录。"
+      },
+      "QueryAuthAuditEvent": {
+        "properties": {
+          "event_id": {
+            "type": "string",
+            "title": "Event Id",
+            "description": "审计事件 ID"
+          },
+          "action": {
+            "type": "string",
+            "title": "Action",
+            "description": "执行动作标识"
+          },
+          "actor": {
+            "type": "string",
+            "title": "Actor",
+            "description": "脱敏操作主体"
+          },
+          "timestamp_utc": {
+            "type": "string",
+            "title": "Timestamp Utc",
+            "description": "事件发生 UTC 时间"
+          }
+        },
+        "type": "object",
+        "required": [
+          "event_id",
+          "action",
+          "actor",
+          "timestamp_utc"
+        ],
+        "title": "QueryAuthAuditEvent",
+        "description": "审计事件概要条目。"
+      },
+      "QueryAuthProbeResponse": {
+        "properties": {
+          "authenticated": {
+            "type": "boolean",
+            "title": "Authenticated",
+            "description": "是否通过查询参数鉴权",
+            "default": true
+          },
+          "auth_method": {
+            "type": "string",
+            "const": "api_key_query",
+            "title": "Auth Method",
+            "description": "实际命中的鉴权方式",
+            "default": "api_key_query"
+          },
+          "query_param_name": {
+            "type": "string",
+            "title": "Query Param Name",
+            "description": "当前生效的查询参数名称"
+          },
+          "scope": {
+            "type": "string",
+            "title": "Scope",
+            "description": "探针授予的最小权限范围",
+            "default": "read:audit"
+          },
+          "server_time_utc": {
+            "type": "string",
+            "title": "Server Time Utc",
+            "description": "服务端当前 UTC 时间"
+          },
+          "recent_events": {
+            "items": {
+              "$ref": "#/components/schemas/QueryAuthAuditEvent"
+            },
+            "type": "array",
+            "title": "Recent Events",
+            "description": "近期脱敏审计回执条目"
+          }
+        },
+        "type": "object",
+        "required": [
+          "query_param_name",
+          "server_time_utc"
+        ],
+        "title": "QueryAuthProbeResponse",
+        "description": "Query 参数鉴权审计探针成功回执。"
+      },
+      "ServiceCatalogResponse": {
+        "properties": {
+          "total": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Total",
+            "description": "返回服务总数"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/ServiceStatusRecord"
+            },
+            "type": "array",
+            "title": "Items",
+            "description": "服务状态列表"
+          }
+        },
+        "type": "object",
+        "required": [
+          "total"
+        ],
+        "title": "ServiceCatalogResponse",
+        "description": "核心服务目录列表响应。"
+      },
+      "ServiceStatusRecord": {
+        "properties": {
+          "service_name": {
+            "type": "string",
+            "title": "Service Name",
+            "description": "服务唯一标识名称"
+          },
+          "display_name": {
+            "type": "string",
+            "title": "Display Name",
+            "description": "服务中文展示名称"
+          },
+          "health": {
+            "type": "string",
+            "enum": [
+              "healthy",
+              "degraded",
+              "maintenance"
+            ],
+            "title": "Health",
+            "description": "服务当前健康级别"
+          },
+          "oncall_engineer": {
+            "type": "string",
+            "title": "Oncall Engineer",
+            "description": "当前主值班工程师姓名"
+          },
+          "oncall_channel": {
+            "type": "string",
+            "title": "Oncall Channel",
+            "description": "值班响应群组或升级渠道"
+          },
+          "shift_window": {
+            "type": "string",
+            "title": "Shift Window",
+            "description": "当前值班时段描述"
+          },
+          "error_rate_5m_pct": {
+            "type": "number",
+            "maximum": 100.0,
+            "minimum": 0.0,
+            "title": "Error Rate 5M Pct",
+            "description": "近 5 分钟错误率（百分比）"
+          },
+          "latency_p95_ms": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Latency P95 Ms",
+            "description": "近 5 分钟 P95 延迟（毫秒）"
+          },
+          "summary": {
+            "type": "string",
+            "title": "Summary",
+            "description": "服务运行摘要说明"
+          }
+        },
+        "type": "object",
+        "required": [
+          "service_name",
+          "display_name",
+          "health",
+          "oncall_engineer",
+          "oncall_channel",
+          "shift_window",
+          "error_rate_5m_pct",
+          "latency_p95_ms",
+          "summary"
+        ],
+        "title": "ServiceStatusRecord",
+        "description": "NebulaOps 核心服务实时健康状态与值班人信息。"
+      },
+      "TicketListResponse": {
+        "properties": {
+          "total": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Total",
+            "description": "匹配的工单总数"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/OpsTicketRecord"
+            },
+            "type": "array",
+            "title": "Items",
+            "description": "工单明细列表"
+          }
+        },
+        "type": "object",
+        "required": [
+          "total"
+        ],
+        "title": "TicketListResponse",
+        "description": "运维工单查询列表响应（无匹配时返回空数组）。"
+      },
+      "ValidationError": {
+        "properties": {
+          "loc": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "integer"
+                }
+              ]
+            },
+            "type": "array",
+            "title": "Location"
+          },
+          "msg": {
+            "type": "string",
+            "title": "Message"
+          },
+          "type": {
+            "type": "string",
+            "title": "Error Type"
+          },
+          "input": {
+            "title": "Input"
+          },
+          "ctx": {
+            "type": "object",
+            "title": "Context"
+          }
+        },
+        "type": "object",
+        "required": [
+          "loc",
+          "msg",
+          "type"
+        ],
+        "title": "ValidationError"
+      }
+    },
+    "securitySchemes": {
+      "NebulaCustomHeaderAuth": {
+        "type": "apiKey",
+        "description": "自定义请求头令牌（适配 Dify api_key_header + Custom 前缀）",
+        "in": "header",
+        "name": "X-Nebula-Key"
+      },
+      "NebulaBearerAuth": {
+        "type": "http",
+        "description": "标准 Bearer 令牌头（适配 Dify api_key_header + Bearer 前缀）",
+        "scheme": "bearer"
+      },
+      "NebulaQueryParamAuth": {
+        "type": "apiKey",
+        "description": "查询参数令牌（适配 Dify api_key_query 模式）",
+        "in": "query",
+        "name": "api_key"
+      }
+    }
+  }
+}
