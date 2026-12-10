@@ -18,6 +18,7 @@ next:
 | 维度 | 敲定方案 |
 | :--- | :--- |
 | **目标平台基线** | **Dify Community v1.20.0**（Docker Compose 自部署为主线，辅以 Dify Cloud 差异对照） |
+| **全站实测模型基线** | 基于 **通义 (`langgenius/tongyi/tongyi`)** 最小必需模型集：`qwen3.8-flash`（轻量 LLM）、`qwen4-max`（高阶推理 LLM，备选 `deepseek-v4.1-flash`）、`text-embedding-v4`（Embedding）、`gte-rerank-v2`（Rerank） |
 | **工具链协同** | `difyctl` v1.20.0（本地 OAuth 登录态自动获取控制面操作）+ `chrome-devtools-mcp`（Web 控制台自选截图） |
 | **知识库组织形态** | 按由简到难划分为 **5 大阶段专题目录** + 顶栏「学习路径 ▾」下拉导航 + 跨阶段 `prev`/`next` 串联；`docs/blog/` 专用于随笔与版本复盘 |
 | **同构工程形态** | 三元同构：`docs/`（教程文档）+ `dsl/`（脱敏可导入 YAML）+ `examples/`（独立依赖隔离的 Python / TypeScript 实战工程） |

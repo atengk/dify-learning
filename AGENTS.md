@@ -64,6 +64,13 @@
   - 插图优先采用相对路径或 `public/` 静态目录，禁止将大体积高清视频（>10MB）直接提交至 Git 仓库源码树；
   - 视频与流媒体必须维持 16:9 响应式比例（`aspect-ratio: 16 / 9`），并自带微光骨架屏与 PWA 离线断网优雅降级兜底。
 
+### 2.6 默认模型与能力基线（实测已放行）
+全站各阶段实战演练、脚本与 DSL 默认统一基于 **通义 (`langgenius/tongyi/tongyi`)** 最小已实测可用模型基线构建，禁止在未重新验证前将未授权模型设为默认主线：
+- **LLM（轻量与通用主线）**：`qwen3.8-flash`（对话、提示词注入、问题重写、常规工作流节点与 Tool Calling）；
+- **LLM（高阶与复杂推理）**：`qwen4-max`（复杂逻辑编排、高精度结构化输出与多 Agent 协作；推理链备选：`deepseek-v4.1-flash`）；
+- **Text Embedding（向量化主线）**：`text-embedding-v4`（全阶段高质量知识库索引、分段与检索向量化）；
+- **Rerank（重排主线）**：`gte-rerank-v2`（混合检索精排与多知识库重排；注意：`qwen3-rerank`、`qwen3-vl-rerank`、`qwen3-vl-plus`、`qwen3.8-max` 及 `openai*` / `openai_api_compatible` 嵌入模型在当前实验环境未获调用授权，不得作为硬性依赖写入主线实操）。
+
 ---
 
 ## 3. 领域模型与协同工作流
