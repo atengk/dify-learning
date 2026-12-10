@@ -1,0 +1,857 @@
+app:
+  description: Stage 3 Lesson 4 实战工作流：演示 List Operator 预处理、Iteration 并发批处理与错误容错、Loop
+    循环变量赋值及退出熔断机制
+  icon: 🤖
+  icon_background: '#FFEAD5'
+  icon_type: emoji
+  mode: workflow
+  name: dify-learning-s3-loop-iteration
+  use_icon_as_answer_icon: false
+dependencies:
+- current_identifier: null
+  type: marketplace
+  value:
+    marketplace_plugin_unique_identifier: langgenius/tongyi:0.2.32@94075e6b5c308b9d22de4e2aea82182f219026ffea2f7622b98b992b60e86426
+    version: null
+kind: app
+site:
+  chat_color_theme: null
+  chat_color_theme_inverted: false
+  copyright: null
+  custom_disclaimer: ''
+  default_language: zh-Hans
+  description: null
+  icon: null
+  icon_background: null
+  icon_type: emoji
+  input_placeholder: null
+  privacy_policy: null
+  show_workflow_steps: true
+  title: dify-learning-s3-loop-iteration
+  use_icon_as_answer_icon: false
+version: 0.7.0
+workflow:
+  conversation_variables: []
+  environment_variables: []
+  features:
+    file_upload: {}
+    retriever_resource:
+      enabled: true
+    sensitive_word_avoidance:
+      enabled: false
+    text_to_speech:
+      enabled: false
+      language: ''
+      voice: ''
+  graph:
+    edges:
+    - data:
+        isInIteration: false
+        isInLoop: false
+        sourceType: start
+        targetType: code
+      id: start-source-parse-target
+      source: start_node
+      sourceHandle: source
+      target: parse_alerts_node
+      targetHandle: target
+      type: custom
+      zIndex: 0
+    - data:
+        isInIteration: false
+        isInLoop: false
+        sourceType: code
+        targetType: list-operator
+      id: parse-source-listfilter-target
+      source: parse_alerts_node
+      sourceHandle: source
+      target: list_filter_node
+      targetHandle: target
+      type: custom
+      zIndex: 0
+    - data:
+        isInIteration: false
+        isInLoop: false
+        sourceType: list-operator
+        targetType: iteration
+      id: listfilter-source-iteration-target
+      source: list_filter_node
+      sourceHandle: source
+      target: iteration_node
+      targetHandle: target
+      type: custom
+      zIndex: 0
+    - data:
+        isInIteration: true
+        isInLoop: false
+        iteration_id: iteration_node
+        sourceType: iteration-start
+        targetType: code
+      id: iterstart-source-precheck-target
+      source: iteration_start
+      sourceHandle: source
+      target: iter_precheck
+      targetHandle: target
+      type: custom
+      zIndex: 1002
+    - data:
+        isInIteration: true
+        isInLoop: false
+        iteration_id: iteration_node
+        sourceType: code
+        targetType: llm
+      id: precheck-source-triage-target
+      source: iter_precheck
+      sourceHandle: source
+      target: iter_triage_llm
+      targetHandle: target
+      type: custom
+      zIndex: 1002
+    - data:
+        isInIteration: false
+        isInLoop: false
+        sourceType: iteration
+        targetType: code
+      id: iteration-source-baseline-target
+      source: iteration_node
+      sourceHandle: source
+      target: compute_baseline_node
+      targetHandle: target
+      type: custom
+      zIndex: 0
+    - data:
+        isInIteration: false
+        isInLoop: false
+        sourceType: code
+        targetType: loop
+      id: baseline-source-loop-target
+      source: compute_baseline_node
+      sourceHandle: source
+      target: loop_node
+      targetHandle: target
+      type: custom
+      zIndex: 0
+    - data:
+        isInIteration: false
+        isInLoop: true
+        loop_id: loop_node
+        sourceType: loop-start
+        targetType: code
+      id: loopstart-source-probe-target
+      source: loop_start
+      sourceHandle: source
+      target: loop_probe_code
+      targetHandle: target
+      type: custom
+      zIndex: 1002
+    - data:
+        isInIteration: false
+        isInLoop: true
+        loop_id: loop_node
+        sourceType: code
+        targetType: assigner
+      id: probe-source-assigner-target
+      source: loop_probe_code
+      sourceHandle: source
+      target: loop_assigner
+      targetHandle: target
+      type: custom
+      zIndex: 1002
+    - data:
+        isInIteration: false
+        isInLoop: true
+        loop_id: loop_node
+        sourceType: assigner
+        targetType: if-else
+      id: assigner-source-exitgate-target
+      source: loop_assigner
+      sourceHandle: source
+      target: loop_exit_gate
+      targetHandle: target
+      type: custom
+      zIndex: 1002
+    - data:
+        isInIteration: false
+        isInLoop: true
+        loop_id: loop_node
+        sourceType: if-else
+        targetType: loop-end
+      id: exitgate-true-loopend-target
+      source: loop_exit_gate
+      sourceHandle: 'true'
+      target: loop_end_node
+      targetHandle: target
+      type: custom
+      zIndex: 1002
+    - data:
+        isInIteration: false
+        isInLoop: false
+        sourceType: loop
+        targetType: end
+      id: loop-source-end-target
+      source: loop_node
+      sourceHandle: source
+      target: end_node
+      targetHandle: target
+      type: custom
+      zIndex: 0
+    nodes:
+    - data:
+        desc: 接收多行告警文本、故障注入开关与期望健康分阈值
+        selected: false
+        title: 开始
+        type: start
+        variables:
+        - allowed_file_extensions: []
+          allowed_file_types: []
+          allowed_file_upload_methods: []
+          default: 'P2|active|edge-proxy|p99 latency spike 620ms
+
+            P3|ignored|metrics-agent|disk cache 71%
+
+            P1|active|orders-db|connection pool exhausted
+
+            P1|active|api-gateway|502 upstream reset
+
+            P2|active|billing-worker|retry queue backlog 180'
+          description: ''
+          hide: false
+          json_schema: null
+          label: 待分级告警清单（每行：优先级|状态|服务|现象）
+          max_length: 4000
+          options: []
+          required: true
+          type: paragraph
+          variable: raw_alerts
+        - allowed_file_extensions: []
+          allowed_file_types: []
+          allowed_file_upload_methods: []
+          default: 'no'
+          description: ''
+          hide: false
+          json_schema: null
+          label: 故障注入开关（yes 时在 orders-db 节点模拟失败）
+          max_length: null
+          options:
+          - 'no'
+          - 'yes'
+          required: true
+          type: select
+          variable: simulate_fail
+        - allowed_file_extensions: []
+          allowed_file_types: []
+          allowed_file_upload_methods: []
+          default: '70'
+          description: ''
+          hide: false
+          json_schema: null
+          label: 巡检达标分数线（建议 70 提前退出；999 测试上限）
+          max_length: null
+          options: []
+          required: true
+          type: number
+          variable: target_score
+      height: 140
+      id: start_node
+      position:
+        x: 40
+        y: 190
+      positionAbsolute:
+        x: 40
+        y: 190
+      sourcePosition: right
+      targetPosition: left
+      type: custom
+      width: 244
+    - data:
+        code: "def main(raw_alerts: str) -> dict:\n    lines = [line.strip() for line\
+          \ in (raw_alerts or \"\").splitlines() if line.strip()]\n    return {\n\
+          \        \"items\": lines,\n        \"total_count\": len(lines),\n    }\n"
+        code_language: python3
+        desc: 将多行文本拆解为 array[string]，供 List Operator 进行零代码过滤排序
+        outputs:
+          items:
+            children: null
+            type: array[string]
+          total_count:
+            children: null
+            type: number
+        selected: false
+        title: 解析告警列表
+        type: code
+        variables:
+        - value_selector:
+          - start_node
+          - raw_alerts
+          value_type: string
+          variable: raw_alerts
+      height: 54
+      id: parse_alerts_node
+      position:
+        x: 334
+        y: 220
+      positionAbsolute:
+        x: 334
+        y: 220
+      sourcePosition: right
+      targetPosition: left
+      type: custom
+      width: 244
+    - data:
+        desc: 过滤 |active| 告警、按优先级升序排序并截取 Top 3 控制并发规模
+        extract_by:
+          enabled: false
+          serial: '1'
+        filter_by:
+          conditions:
+          - comparison_operator: contains
+            key: ''
+            value: '|active|'
+          enabled: true
+        item_var_type: string
+        limit:
+          enabled: true
+          size: 3
+        order_by:
+          enabled: true
+          key: ''
+          value: asc
+        selected: false
+        title: 筛选与 Top-N 截断
+        type: list-operator
+        var_type: array[string]
+        variable:
+        - parse_alerts_node
+        - items
+      height: 98
+      id: list_filter_node
+      position:
+        x: 628
+        y: 205
+      positionAbsolute:
+        x: 628
+        y: 205
+      sourcePosition: right
+      targetPosition: left
+      type: custom
+      width: 244
+    - data:
+        desc: 并发研判 Top 3 活跃告警，并在单条失败时按错误策略隔离输出
+        error_handle_mode: continue-on-error
+        flatten_output: true
+        height: 230
+        is_parallel: true
+        iterator_input_type: array[string]
+        iterator_selector:
+        - list_filter_node
+        - result
+        output_selector:
+        - iter_triage_llm
+        - text
+        output_type: array[string]
+        parallel_nums: 3
+        selected: false
+        start_node_id: iteration_start
+        title: 告警并发批处理 (Iteration)
+        type: iteration
+        width: 660
+      height: 230
+      id: iteration_node
+      position:
+        x: 922
+        y: 120
+      positionAbsolute:
+        x: 922
+        y: 120
+      selected: false
+      sourcePosition: right
+      targetPosition: left
+      type: custom
+      width: 660
+      zIndex: 1
+    - data:
+        desc: ''
+        isInIteration: true
+        selected: false
+        title: ''
+        type: iteration-start
+      draggable: false
+      height: 48
+      id: iteration_start
+      parentId: iteration_node
+      position:
+        x: 24
+        y: 90
+      positionAbsolute:
+        x: 946
+        y: 210
+      selectable: false
+      sourcePosition: right
+      targetPosition: left
+      type: custom-iteration-start
+      width: 44
+      zIndex: 1002
+    - data:
+        code: "def main(item: str, simulate_fail: str) -> dict:\n    parts = [p.strip()\
+          \ for p in str(item).split(\"|\")]\n    severity = parts[0] if len(parts)\
+          \ > 0 else \"UNKNOWN\"\n    service = parts[2] if len(parts) > 2 else \"\
+          unknown-svc\"\n    symptom = parts[3] if len(parts) > 3 else str(item)\n\
+          \    if simulate_fail == \"yes\" and \"orders-db\" in service:\n       \
+          \ raise RuntimeError(\"Simulated upstream timeout while querying orders-db\
+          \ metrics\")\n    return {\n        \"severity\": severity,\n        \"\
+          service\": service,\n        \"symptom\": symptom,\n        \"alert_line\"\
+          : f\"[{severity}] {service}: {symptom}\",\n    }\n"
+        code_language: python3
+        desc: 拆解单条告警字段并按开关执行可控故障注入
+        isInIteration: true
+        isInLoop: false
+        iteration_id: iteration_node
+        outputs:
+          alert_line:
+            children: null
+            type: string
+          service:
+            children: null
+            type: string
+          severity:
+            children: null
+            type: string
+          symptom:
+            children: null
+            type: string
+        selected: false
+        title: 字段拆解与故障注入
+        type: code
+        variables:
+        - value_selector:
+          - iteration_node
+          - item
+          value_type: string
+          variable: item
+        - value_selector:
+          - start_node
+          - simulate_fail
+          value_type: string
+          variable: simulate_fail
+      extent: parent
+      height: 54
+      id: iter_precheck
+      parentId: iteration_node
+      position:
+        x: 106
+        y: 86
+      positionAbsolute:
+        x: 1028
+        y: 206
+      selected: false
+      sourcePosition: right
+      targetPosition: left
+      type: custom
+      width: 244
+      zIndex: 1002
+    - data:
+        context:
+          enabled: false
+          variable_selector: []
+        desc: 使用 qwen3.8-flash 生成 25 字内单条运维处置建议
+        isInIteration: true
+        isInLoop: false
+        iteration_id: iteration_node
+        model:
+          completion_params:
+            max_tokens: 90
+            temperature: 0.1
+          mode: chat
+          name: qwen3.8-flash
+          provider: langgenius/tongyi/tongyi
+        prompt_template:
+        - id: sys-iter-triage
+          role: system
+          text: 你是 NebulaOps 值班 SRE。针对输入告警输出一行中文处置动作，不超过 25 字，格式：[服务] 动作。
+        - id: usr-iter-triage
+          role: user
+          text: '{{#iter_precheck.alert_line#}}'
+        selected: false
+        title: 单条告警速判 (LLM)
+        type: llm
+        variables: []
+        vision:
+          configs:
+            detail: high
+            variable_selector:
+            - sys
+            - files
+          enabled: false
+      extent: parent
+      height: 90
+      id: iter_triage_llm
+      parentId: iteration_node
+      position:
+        x: 386
+        y: 78
+      positionAbsolute:
+        x: 1308
+        y: 198
+      selected: false
+      sourcePosition: right
+      targetPosition: left
+      type: custom
+      width: 244
+      zIndex: 1002
+    - data:
+        code: "def main(triage_outputs: list, filtered_alerts: list) -> dict:\n  \
+          \  valid_items = [str(x).strip() for x in (triage_outputs or []) if x is\
+          \ not None and str(x).strip()]\n    expected = len(filtered_alerts or [])\n\
+          \    valid_count = len(valid_items)\n    failed_count = max(0, expected\
+          \ - valid_count)\n    initial_score = valid_count * 15\n    return {\n \
+          \       \"valid_count\": valid_count,\n        \"failed_count\": failed_count,\n\
+          \        \"initial_score\": initial_score,\n    }\n"
+        code_language: python3
+        desc: 统计批处理有效条目数与失败条目数，为 Loop 计算初始健康分
+        outputs:
+          failed_count:
+            children: null
+            type: number
+          initial_score:
+            children: null
+            type: number
+          valid_count:
+            children: null
+            type: number
+        selected: false
+        title: 汇总批处理健康分
+        type: code
+        variables:
+        - value_selector:
+          - iteration_node
+          - output
+          value_type: array[string]
+          variable: triage_outputs
+        - value_selector:
+          - list_filter_node
+          - result
+          value_type: array[string]
+          variable: filtered_alerts
+      height: 54
+      id: compute_baseline_node
+      position:
+        x: 1632
+        y: 220
+      positionAbsolute:
+        x: 1632
+        y: 220
+      sourcePosition: right
+      targetPosition: left
+      type: custom
+      width: 244
+    - data:
+        break_conditions:
+        - comparison_operator: ≥
+          id: bc-score-cap
+          sub_variable_condition: null
+          value: '105'
+          varType: number
+          variable_selector:
+          - loop_node
+          - health_score
+        desc: 多轮巡检收敛：支持 IF/ELSE + loop-end 动态退出、break_conditions 声明式退出与 loop_count
+          上限兜底
+        height: 310
+        logical_operator: and
+        loop_count: 4
+        loop_variables:
+        - id: lv-attempt
+          label: attempt
+          value: '0'
+          value_type: constant
+          var_type: number
+        - id: lv-health-score
+          label: health_score
+          value:
+          - compute_baseline_node
+          - initial_score
+          value_type: variable
+          var_type: number
+        - id: lv-audit-trail
+          label: audit_trail
+          value: []
+          value_type: constant
+          var_type: array[string]
+        selected: false
+        start_node_id: loop_start
+        title: 多轮巡检与上限熔断 (Loop)
+        type: loop
+        width: 930
+      height: 310
+      id: loop_node
+      position:
+        x: 1926
+        y: 90
+      positionAbsolute:
+        x: 1926
+        y: 90
+      selected: false
+      sourcePosition: right
+      targetPosition: left
+      type: custom
+      width: 930
+      zIndex: 1
+    - data:
+        desc: ''
+        isInLoop: true
+        selected: false
+        title: ''
+        type: loop-start
+      draggable: false
+      height: 48
+      id: loop_start
+      parentId: loop_node
+      position:
+        x: 24
+        y: 120
+      positionAbsolute:
+        x: 1950
+        y: 210
+      selectable: false
+      sourcePosition: right
+      targetPosition: left
+      type: custom-loop-start
+      width: 44
+      zIndex: 1002
+    - data:
+        code: "def main(attempt: float, health_score: float, failed_count: float,\
+          \ target_score: float) -> dict:\n    next_attempt = int(attempt) + 1\n \
+          \   step_gain = 15 if int(failed_count) > 0 else 20\n    next_score = int(health_score)\
+          \ + step_gain\n    reached = \"yes\" if next_score >= int(target_score)\
+          \ else \"no\"\n    log_line = f\"R{next_attempt}: +{step_gain} -> {next_score}\
+          \ (target={int(target_score)}, reached={reached})\"\n    return {\n    \
+          \    \"step_gain\": step_gain,\n        \"next_score\": next_score,\n  \
+          \      \"reached\": reached,\n        \"log_line\": log_line,\n    }\n"
+        code_language: python3
+        desc: 计算本轮恢复增量（全部健康 +20，降级批 +15）并判定是否达到目标阈值
+        isInIteration: false
+        isInLoop: true
+        loop_id: loop_node
+        outputs:
+          log_line:
+            children: null
+            type: string
+          next_score:
+            children: null
+            type: number
+          reached:
+            children: null
+            type: string
+          step_gain:
+            children: null
+            type: number
+        selected: false
+        title: 单轮恢复探针计算
+        type: code
+        variables:
+        - value_selector:
+          - loop_node
+          - attempt
+          value_type: number
+          variable: attempt
+        - value_selector:
+          - loop_node
+          - health_score
+          value_type: number
+          variable: health_score
+        - value_selector:
+          - compute_baseline_node
+          - failed_count
+          value_type: number
+          variable: failed_count
+        - value_selector:
+          - start_node
+          - target_score
+          value_type: number
+          variable: target_score
+      extent: parent
+      height: 54
+      id: loop_probe_code
+      parentId: loop_node
+      position:
+        x: 104
+        y: 112
+      positionAbsolute:
+        x: 2030
+        y: 202
+      selected: false
+      sourcePosition: right
+      targetPosition: left
+      type: custom
+      width: 244
+      zIndex: 1002
+    - data:
+        desc: 更新循环变量 attempt、health_score 与 audit_trail 列表
+        isInIteration: false
+        isInLoop: true
+        items:
+        - input_type: constant
+          operation: +=
+          value: 1
+          variable_selector:
+          - loop_node
+          - attempt
+          write_mode: over-write
+        - input_type: variable
+          operation: over-write
+          value:
+          - loop_probe_code
+          - next_score
+          variable_selector:
+          - loop_node
+          - health_score
+          write_mode: over-write
+        - input_type: variable
+          operation: append
+          value:
+          - loop_probe_code
+          - log_line
+          variable_selector:
+          - loop_node
+          - audit_trail
+          write_mode: append
+        loop_id: loop_node
+        selected: false
+        title: 变量赋值 (更新循环状态)
+        type: assigner
+        version: '2'
+      extent: parent
+      height: 112
+      id: loop_assigner
+      parentId: loop_node
+      position:
+        x: 382
+        y: 94
+      positionAbsolute:
+        x: 2308
+        y: 184
+      selected: false
+      sourcePosition: right
+      targetPosition: left
+      type: custom
+      width: 244
+      zIndex: 1002
+    - data:
+        cases:
+        - case_id: 'true'
+          conditions:
+          - comparison_operator: is
+            id: cond-reached-yes
+            value: 'yes'
+            varType: string
+            variable_selector:
+            - loop_probe_code
+            - reached
+          id: 'true'
+          logical_operator: and
+        desc: 若本轮健康分已达 target_score，则走 true 分支触发 loop-end 提前结束
+        isInIteration: false
+        isInLoop: true
+        loop_id: loop_node
+        selected: false
+        title: 是否达到阈值
+        type: if-else
+      extent: parent
+      height: 126
+      id: loop_exit_gate
+      parentId: loop_node
+      position:
+        x: 660
+        y: 72
+      positionAbsolute:
+        x: 2586
+        y: 162
+      selected: false
+      sourcePosition: right
+      targetPosition: left
+      type: custom
+      width: 244
+      zIndex: 1002
+    - data:
+        desc: ''
+        isInIteration: false
+        isInLoop: true
+        loop_id: loop_node
+        selected: false
+        title: 退出循环 (Loop End)
+        type: loop-end
+      extent: parent
+      height: 48
+      id: loop_end_node
+      parentId: loop_node
+      position:
+        x: 690
+        y: 235
+      positionAbsolute:
+        x: 2616
+        y: 325
+      selected: false
+      sourcePosition: right
+      targetPosition: left
+      type: custom-simple
+      width: 200
+      zIndex: 1002
+    - data:
+        desc: ''
+        outputs:
+        - value_selector:
+          - list_filter_node
+          - result
+          value_type: array[string]
+          variable: filtered_alerts
+        - value_selector:
+          - list_filter_node
+          - first_record
+          value_type: string
+          variable: highest_alert
+        - value_selector:
+          - iteration_node
+          - output
+          value_type: array[string]
+          variable: triage_results
+        - value_selector:
+          - compute_baseline_node
+          - valid_count
+          value_type: number
+          variable: valid_count
+        - value_selector:
+          - compute_baseline_node
+          - failed_count
+          value_type: number
+          variable: failed_count
+        - value_selector:
+          - loop_node
+          - attempt
+          value_type: number
+          variable: final_attempts
+        - value_selector:
+          - loop_node
+          - health_score
+          value_type: number
+          variable: final_health_score
+        - value_selector:
+          - loop_node
+          - audit_trail
+          value_type: array[string]
+          variable: loop_audit_trail
+        selected: false
+        title: 输出批处理与巡检结果
+        type: end
+      height: 150
+      id: end_node
+      position:
+        x: 2906
+        y: 185
+      positionAbsolute:
+        x: 2906
+        y: 185
+      sourcePosition: right
+      targetPosition: left
+      type: custom
+      width: 244
+  rag_pipeline_variables: []

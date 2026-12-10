@@ -2,8 +2,8 @@
 title: Stage 4 导读
 order: 0
 prev:
-  text: 条件分支（IF/ELSE）、变量聚合与异常分支容错
-  link: /03-workflow/03-if-else-aggregator-and-error-handling
+  text: 循环（Loop）、迭代（Iteration）与列表并发控制
+  link: /03-workflow/04-loop-and-iteration
 next:
   text: Stage 5 导读
   link: /05-production-and-projects/

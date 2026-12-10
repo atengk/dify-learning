@@ -5,8 +5,8 @@ prev:
   text: 核心逻辑节点实战：LLM、问题分类、参数提取与模板转换
   link: /03-workflow/02-core-logic-nodes-and-structured-output
 next:
-  text: Stage 4 导读
-  link: /04-agent-and-tools/
+  text: 循环（Loop）、迭代（Iteration）与列表并发控制
+  link: /03-workflow/04-loop-and-iteration
 ---
 
 # 条件分支（IF/ELSE）、变量聚合与异常分支容错
