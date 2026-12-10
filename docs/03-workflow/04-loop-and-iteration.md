@@ -5,8 +5,8 @@ prev:
   text: 条件分支（IF/ELSE）、变量聚合与异常分支容错
   link: /03-workflow/03-if-else-aggregator-and-error-handling
 next:
-  text: Stage 4 导读
-  link: /04-agent-and-tools/
+  text: Code 代码节点与 HTTP Request 外部接口联动
+  link: /03-workflow/05-code-and-http-request
 ---
 
 # 循环（Loop）、迭代（Iteration）与列表并发控制

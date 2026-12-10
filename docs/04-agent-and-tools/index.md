@@ -2,8 +2,8 @@
 title: Stage 4 导读
 order: 0
 prev:
-  text: 循环（Loop）、迭代（Iteration）与列表并发控制
-  link: /03-workflow/04-loop-and-iteration
+  text: Code 代码节点与 HTTP Request 外部接口联动
+  link: /03-workflow/05-code-and-http-request
 next:
   text: Stage 5 导读
   link: /05-production-and-projects/

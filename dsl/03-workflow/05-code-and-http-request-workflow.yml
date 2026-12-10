@@ -1,0 +1,391 @@
+app:
+  description: Stage 3 Lesson 5 实战工作流：演示 Python/JS Code 节点与 HTTP Request 安全外联及环境变量鉴权
+  icon: 🌐
+  icon_background: '#EFF4FF'
+  icon_type: emoji
+  mode: workflow
+  name: dify-learning-s3-code-http
+  use_icon_as_answer_icon: false
+dependencies: []
+kind: app
+site:
+  chat_color_theme: null
+  chat_color_theme_inverted: false
+  copyright: null
+  custom_disclaimer: ''
+  default_language: zh-Hans
+  description: null
+  icon: null
+  icon_background: null
+  icon_type: emoji
+  input_placeholder: null
+  privacy_policy: null
+  show_workflow_steps: true
+  title: dify-learning-s3-code-http
+  use_icon_as_answer_icon: false
+version: 0.7.0
+workflow:
+  conversation_variables: []
+  environment_variables:
+  - description: 外部 REST 接口鉴权密钥（导出 DSL 时自动剥离为空字符串）
+    id: 17650000-0001-4000-8000-000000000001
+    name: external_api_secret
+    selector:
+    - env
+    - external_api_secret
+    value: ''
+    value_type: secret
+  features:
+    file_upload: {}
+    retriever_resource:
+      enabled: true
+    sensitive_word_avoidance:
+      enabled: false
+    text_to_speech:
+      enabled: false
+      language: ''
+      voice: ''
+  graph:
+    edges:
+    - data:
+        isInIteration: false
+        isInLoop: false
+        sourceType: start
+        targetType: code
+      id: start-source-prep-target
+      source: start_node
+      sourceHandle: source
+      target: prep_code
+      targetHandle: target
+      type: custom
+      zIndex: 0
+    - data:
+        isInIteration: false
+        isInLoop: false
+        sourceType: code
+        targetType: http-request
+      id: prep-source-http-target
+      source: prep_code
+      sourceHandle: source
+      target: http_webhook
+      targetHandle: target
+      type: custom
+      zIndex: 0
+    - data:
+        isInIteration: false
+        isInLoop: false
+        sourceType: http-request
+        targetType: code
+      id: http-source-extract-target
+      source: http_webhook
+      sourceHandle: source
+      target: extract_code
+      targetHandle: target
+      type: custom
+      zIndex: 0
+    - data:
+        isInIteration: false
+        isInLoop: false
+        sourceType: code
+        targetType: end
+      id: extract-source-end-target
+      source: extract_code
+      sourceHandle: source
+      target: end_node
+      targetHandle: target
+      type: custom
+      zIndex: 0
+    nodes:
+    - data:
+        desc: 接收待清洗 JSON 载荷、目标外联端点 URL 与防重放 Nonce
+        selected: false
+        title: 开始
+        type: start
+        variables:
+        - allowed_file_extensions: []
+          allowed_file_types: []
+          allowed_file_upload_methods: []
+          default: orders-db
+          description: ''
+          hide: false
+          json_schema: null
+          label: 目标服务标识
+          max_length: 80
+          options: []
+          required: true
+          type: text-input
+          variable: service_name
+        - allowed_file_extensions: []
+          allowed_file_types: []
+          allowed_file_upload_methods: []
+          default: '{"incident_id": "INC-2026-8842", "severity": "P1", "region": "
+            cn-east-1 ", "note": "  connection pool > 90%  "}'
+          description: ''
+          hide: false
+          json_schema: null
+          label: 原始 JSON 载荷
+          max_length: 4000
+          options: []
+          required: true
+          type: paragraph
+          variable: raw_payload
+        - allowed_file_extensions: []
+          allowed_file_types: []
+          allowed_file_upload_methods: []
+          default: https://httpbin.org/post
+          description: ''
+          hide: false
+          json_schema: null
+          label: 外联目标 URL（默认公网 HTTPS；可改为内网 URL 验证 SSRF 拦截）
+          max_length: 500
+          options: []
+          required: true
+          type: text-input
+          variable: target_url
+        - allowed_file_extensions: []
+          allowed_file_types: []
+          allowed_file_upload_methods: []
+          default: req-20261210-01
+          description: ''
+          hide: false
+          json_schema: null
+          label: 防重放 Nonce
+          max_length: 80
+          options: []
+          required: true
+          type: text-input
+          variable: nonce
+      height: 162
+      id: start_node
+      position:
+        x: 60
+        y: 190
+      positionAbsolute:
+        x: 60
+        y: 190
+      sourcePosition: right
+      targetPosition: left
+      type: custom
+      width: 244
+    - data:
+        code: "import hashlib\nimport json\nimport re\n\n\ndef clean_val(v):\n   \
+          \ if isinstance(v, str):\n        return re.sub(r\"\\s+\", \" \", v.strip())\n\
+          \    if isinstance(v, dict):\n        return {str(k).strip(): clean_val(val)\
+          \ for k, val in sorted(v.items())}\n    if isinstance(v, list):\n      \
+          \  return [clean_val(i) for i in v]\n    return v\n\n\ndef main(service_name:\
+          \ str, raw_payload: str, nonce: str) -> dict:\n    clean_service = re.sub(r\"\
+          [^a-zA-Z0-9_-]\", \"-\", (service_name or \"\").strip().lower())\n    parsed\
+          \ = json.loads(raw_payload) if (raw_payload or \"\").strip().startswith(\"\
+          {\") else {\"raw\": str(raw_payload)}\n    normalized = clean_val(parsed)\n\
+          \    envelope = {\n        \"service\": clean_service,\n        \"nonce\"\
+          : (nonce or \"\").strip(),\n        \"data\": normalized,\n    }\n    canonical_json\
+          \ = json.dumps(envelope, ensure_ascii=False, separators=(\",\", \":\"),\
+          \ sort_keys=True)\n    digest = hashlib.sha256(canonical_json.encode(\"\
+          utf-8\")).hexdigest()\n    return {\n        \"sanitized_service\": clean_service,\n\
+          \        \"payload_json\": canonical_json,\n        \"payload_sha256\":\
+          \ digest,\n        \"signature\": f\"sha256={digest[:16]}:{(nonce or '').strip()}\"\
+          ,\n    }\n"
+        code_language: python3
+        desc: 使用 Python 3 清洗空格、排序字段并计算规范化 JSON 的 SHA-256 摘要签名
+        outputs:
+          payload_json:
+            children: null
+            type: string
+          payload_sha256:
+            children: null
+            type: string
+          sanitized_service:
+            children: null
+            type: string
+          signature:
+            children: null
+            type: string
+        selected: false
+        title: 载荷清洗与签名构造 (Python)
+        type: code
+        variables:
+        - value_selector:
+          - start_node
+          - service_name
+          value_type: string
+          variable: service_name
+        - value_selector:
+          - start_node
+          - raw_payload
+          value_type: string
+          variable: raw_payload
+        - value_selector:
+          - start_node
+          - nonce
+          value_type: string
+          variable: nonce
+      height: 82
+      id: prep_code
+      position:
+        x: 370
+        y: 220
+      positionAbsolute:
+        x: 370
+        y: 220
+      sourcePosition: right
+      targetPosition: left
+      type: custom
+      width: 244
+    - data:
+        authorization:
+          config: null
+          type: no-auth
+        body:
+          data:
+          - key: ''
+            type: text
+            value: '{{#prep_code.payload_json#}}'
+          type: json
+        desc: 通过 ssrf_proxy 代理向外部 REST 端点发起 POST 请求，并注入 secret 密钥请求头
+        headers: 'Content-Type: application/json
+
+          X-Api-Key: {{#env.external_api_secret#}}
+
+          X-Payload-SHA256: {{#prep_code.payload_sha256#}}
+
+          X-Request-Signature: {{#prep_code.signature#}}
+
+          X-Service-Name: {{#prep_code.sanitized_service#}}'
+        method: post
+        params: ''
+        retry_config:
+          max_retries: 2
+          retry_enabled: true
+          retry_interval: 300
+        selected: false
+        ssl_verify: true
+        timeout:
+          connect: 5
+          max_connect_timeout: 0
+          max_read_timeout: 0
+          max_write_timeout: 0
+          read: 15
+          write: 10
+        title: 安全外联 HTTPS 请求
+        type: http-request
+        url: '{{#start_node.target_url#}}'
+        variables: []
+      height: 118
+      id: http_webhook
+      position:
+        x: 680
+        y: 205
+      positionAbsolute:
+        x: 680
+        y: 205
+      sourcePosition: right
+      targetPosition: left
+      type: custom
+      width: 244
+    - data:
+        code: "function maskSecret(val) {\n  if (!val) return \"empty-secret-placeholder\"\
+          ;\n  const s = String(val);\n  if (s.length <= 6) return \"***\";\n  return\
+          \ s.slice(0, 3) + \"***\" + s.slice(-4);\n}\n\nfunction main({ status_code,\
+          \ body, expected_sha256 }) {\n  let parsed = {};\n  try {\n    parsed =\
+          \ body ? JSON.parse(body) : {};\n  } catch (e) {\n    parsed = { raw_text:\
+          \ String(body || \"\").slice(0, 300) };\n  }\n  const headers = parsed.headers\
+          \ || {};\n  const echoedKey = headers[\"X-Api-Key\"] || headers[\"x-api-key\"\
+          ] || \"\";\n  const echoedSha = headers[\"X-Payload-Sha256\"] || headers[\"\
+          X-Payload-SHA256\"] || headers[\"x-payload-sha256\"] || \"\";\n  const echoedJson\
+          \ = parsed.json || parsed;\n  const digestVerified = echoedSha && echoedSha\
+          \ === expected_sha256 ? \"matched\" : \"unverified\";\n  return {\n    service:\
+          \ (echoedJson && echoedJson.service) ? String(echoedJson.service) : \"unknown\"\
+          ,\n    digest_verified: digestVerified,\n    masked_api_key: maskSecret(echoedKey),\n\
+          \    summary: JSON.stringify({\n      http_status: status_code,\n      digest_verified:\
+          \ digestVerified,\n      masked_api_key: maskSecret(echoedKey),\n      echoed_data:\
+          \ echoedJson,\n    }),\n  };\n}\n"
+        code_language: javascript
+        desc: 使用 JavaScript (Node) 解析响应体、核验回传摘要并对敏感请求头做掩码脱敏
+        outputs:
+          digest_verified:
+            children: null
+            type: string
+          masked_api_key:
+            children: null
+            type: string
+          service:
+            children: null
+            type: string
+          summary:
+            children: null
+            type: string
+        selected: false
+        title: 响应提取与密钥脱敏 (JS)
+        type: code
+        variables:
+        - value_selector:
+          - http_webhook
+          - status_code
+          value_type: number
+          variable: status_code
+        - value_selector:
+          - http_webhook
+          - body
+          value_type: string
+          variable: body
+        - value_selector:
+          - prep_code
+          - payload_sha256
+          value_type: string
+          variable: expected_sha256
+      height: 82
+      id: extract_code
+      position:
+        x: 990
+        y: 220
+      positionAbsolute:
+        x: 990
+        y: 220
+      sourcePosition: right
+      targetPosition: left
+      type: custom
+      width: 244
+    - data:
+        desc: ''
+        outputs:
+        - value_selector:
+          - http_webhook
+          - status_code
+          value_type: number
+          variable: http_status
+        - value_selector:
+          - extract_code
+          - service
+          value_type: string
+          variable: echoed_service
+        - value_selector:
+          - extract_code
+          - digest_verified
+          value_type: string
+          variable: digest_verified
+        - value_selector:
+          - extract_code
+          - masked_api_key
+          value_type: string
+          variable: masked_auth_header
+        - value_selector:
+          - extract_code
+          - summary
+          value_type: string
+          variable: parsed_summary
+        selected: false
+        title: 输出外联与校验摘要
+        type: end
+      height: 132
+      id: end_node
+      position:
+        x: 1300
+        y: 195
+      positionAbsolute:
+        x: 1300
+        y: 195
+      sourcePosition: right
+      targetPosition: left
+      type: custom
+      width: 244
+  rag_pipeline_variables: []
