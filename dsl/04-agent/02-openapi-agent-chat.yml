@@ -1,0 +1,182 @@
+app:
+  description: Dify Learning Stage 4 第 2 篇联调模板：组合内置 time 工具与自定义 NebulaOps OpenAPI
+    工具，实现“获取当前时间 -> 核查服务健康与变更冻结窗口 -> 创建标准化审批工单”的多步自主推理闭环。
+  icon: 🛠️
+  icon_background: '#EFF6FF'
+  icon_type: emoji
+  mode: agent-chat
+  name: dify-learning-s4-openapi-agent
+  use_icon_as_answer_icon: false
+dependencies:
+- current_identifier: null
+  type: marketplace
+  value:
+    marketplace_plugin_unique_identifier: langgenius/tongyi:0.2.32@94075e6b5c308b9d22de4e2aea82182f219026ffea2f7622b98b992b60e86426
+    version: null
+kind: app
+model_config:
+  agent_mode:
+    enabled: true
+    max_iteration: 8
+    strategy: function_call
+    tools:
+    - enabled: true
+      isDeleted: false
+      notAuthor: false
+      provider_id: time
+      provider_name: time
+      provider_type: builtin
+      tool_label: 获取当前时间
+      tool_name: current_time
+      tool_parameters:
+        format: '%Y-%m-%d %H:%M:%S'
+        timezone: Asia/Shanghai
+    - enabled: true
+      isDeleted: false
+      notAuthor: false
+      provider_id: time
+      provider_name: time
+      provider_type: builtin
+      tool_label: 时区转换
+      tool_name: timezone_conversion
+      tool_parameters:
+        current_time: ''
+        current_timezone: Asia/Shanghai
+        target_timezone: UTC
+    - enabled: true
+      isDeleted: false
+      notAuthor: false
+      provider_id: YOUR_OPENAPI_PROVIDER_ID
+      provider_name: nebulaops-ops-api
+      provider_type: api
+      tool_label: listServices
+      tool_name: listServices
+      tool_parameters: {}
+    - enabled: true
+      isDeleted: false
+      notAuthor: false
+      provider_id: YOUR_OPENAPI_PROVIDER_ID
+      provider_name: nebulaops-ops-api
+      provider_type: api
+      tool_label: getServiceStatus
+      tool_name: getServiceStatus
+      tool_parameters:
+        service_name: ''
+    - enabled: true
+      isDeleted: false
+      notAuthor: false
+      provider_id: YOUR_OPENAPI_PROVIDER_ID
+      provider_name: nebulaops-ops-api
+      provider_type: api
+      tool_label: checkChangeFreezeWindow
+      tool_name: checkChangeFreezeWindow
+      tool_parameters:
+        service_name: ''
+        target_time: ''
+    - enabled: true
+      isDeleted: false
+      notAuthor: false
+      provider_id: YOUR_OPENAPI_PROVIDER_ID
+      provider_name: nebulaops-ops-api
+      provider_type: api
+      tool_label: listOpsTickets
+      tool_name: listOpsTickets
+      tool_parameters:
+        service_name: ''
+        severity: ''
+        status: ''
+    - enabled: true
+      isDeleted: false
+      notAuthor: false
+      provider_id: YOUR_OPENAPI_PROVIDER_ID
+      provider_name: nebulaops-ops-api
+      provider_type: api
+      tool_label: createOpsTicket
+      tool_name: createOpsTicket
+      tool_parameters:
+        requester: nebulaops-agent
+        service_name: ''
+        severity: medium
+        summary: ''
+        title: ''
+  annotation_reply:
+    enabled: false
+  chat_prompt_config: {}
+  completion_prompt_config: {}
+  dataset_configs:
+    datasets:
+      datasets: []
+    reranking_enable: false
+    retrieval_model: multiple
+    top_k: 4
+  dataset_query_variable: ''
+  external_data_tools: []
+  file_upload:
+    allowed_file_extensions: []
+    allowed_file_types: []
+    allowed_file_upload_methods:
+    - local_file
+    - remote_url
+    enabled: false
+    number_limits: 3
+  model:
+    completion_params:
+      stop: []
+      temperature: 0.2
+    mode: chat
+    name: qwen3.8-flash
+    provider: langgenius/tongyi/tongyi
+  more_like_this:
+    enabled: false
+  opening_statement: '你好！我是 **NebulaOps OpenAPI 值班调度助手**。
+
+    我可以结合实时时间核验与自定义 NebulaOps REST 工具，自动完成服务健康排查、变更冻结窗口检测与运维工单创建。'
+  pre_prompt: '# Role
+
+    你是星云智算（NebulaOps）的 SRE 值班调度助理。
+
+
+    # Rules
+
+    1. 执行任何变更评估或建单前，先调用 `current_time` 获取当前时间：在经典模式工具栏配置下 `current_time` 直接返回东八区（`Asia/Shanghai`，UTC+8）时间，切勿重复叠加
+    8 小时；若需输出对应的 `UTC` 参考时间，请调用 `timezone_conversion` 将 `Asia/Shanghai` 换算为 `UTC`。
+
+    2. 收到服务变更/运维请求后，必须调用 `getServiceStatus` 核对服务状态与主值班人，并调用 `checkChangeFreezeWindow`
+    核查变更冻结窗口（`target_time` 传入带 `+08:00` 后缀的东八区 ISO-8601 时间）。
+
+    3. 若目标服务处于冻结状态（`frozen=true`），或用户明确要求创建审批/事件工单，调用 `createOpsTicket` 提交工单并记录返回的
+    `ticket_id`。
+
+    4. 严禁虚构接口返回值、工单号或值班人姓名，按条理清晰的中文输出实时时间、冻结判定依据与新建工单详情。'
+  prompt_type: simple
+  retriever_resource:
+    enabled: false
+  sensitive_word_avoidance:
+    enabled: false
+  speech_to_text:
+    enabled: false
+  suggested_questions:
+  - 请先核对当前东八区时间，然后检查 gpu-scheduler 的当前健康状态与变更冻结窗口；若处于冻结状态，请为其创建一条 high 级别的变更豁免审批工单，并汇报当前时间、值班人、冻结原因及新建工单号。
+  suggested_questions_after_answer:
+    enabled: false
+  text_to_speech:
+    enabled: false
+    language: ''
+    voice: ''
+  user_input_form: []
+site:
+  chat_color_theme: null
+  chat_color_theme_inverted: false
+  copyright: null
+  custom_disclaimer: ''
+  default_language: zh-Hans
+  description: null
+  icon: 🛠️
+  icon_background: '#EFF6FF'
+  icon_type: emoji
+  input_placeholder: null
+  privacy_policy: null
+  show_workflow_steps: true
+  title: dify-learning-s4-openapi-agent
+  use_icon_as_answer_icon: false
+version: 0.7.0

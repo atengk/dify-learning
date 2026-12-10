@@ -2,8 +2,8 @@
 title: Stage 5 导读
 order: 0
 prev:
-  text: Agent 推理策略深度拆解（Function Calling vs ReAct）
-  link: /04-agent-and-tools/01-agent-reasoning-strategies
+  text: 内置工具与自定义 OpenAPI（Swagger）工具实战
+  link: /04-agent-and-tools/02-custom-openapi-tools
 next: false
 ---
 

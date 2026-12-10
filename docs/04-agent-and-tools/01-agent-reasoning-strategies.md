@@ -6,8 +6,8 @@ prev:
   text: Stage 4 导读
   link: /04-agent-and-tools/
 next:
-  text: Stage 5 导读
-  link: /05-production-and-projects/
+  text: 内置工具与自定义 OpenAPI（Swagger）工具实战
+  link: /04-agent-and-tools/02-custom-openapi-tools
 ---
 
 # Agent 推理策略深度拆解（Function Calling vs ReAct）
