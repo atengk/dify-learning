@@ -12,7 +12,7 @@ next:
 # Docker Compose 私有化部署与配置详解
 
 > [!IMPORTANT]
-> **验证边界说明**：本文涉及的全部服务名称、镜像标签、`COMPOSE_PROFILES`、`docker/.env.example` 与 `docker/envs/` 分层默认值、内部隔离网络及健康检查定义，均已逐项核对 `langgenius/dify` 官方 `v1.20.0` Tag 源码原文件；**受当前实验环境边界限制，本文未在目标宿主机实机执行 `docker compose up` 或容器运行态探测命令**，所有实操命令均标注为基于官方 `v1.20.0` 编排规范的标准操作步骤。
+> **实机验证基线**：本文涉及的服务拓扑、`COMPOSE_PROFILES`、三层环境变量覆盖逻辑、容器健康检查、向量库 Profile 切换（Weaviate / Qdrant / pgvector）及 Sandbox 网络策略行为，已对照 `langgenius/dify` 官方 `v1.20.0` Tag 源码并在 **Rocky Linux 9.7 x86_64（`Docker 29.10.1` + `Docker Compose v5.8.1`）** 宿主机完成全链路实机启动与故障复现验证（默认 `weaviate,postgresql,collaboration` 组合共 16 个服务）。
 
 ---
 
@@ -122,9 +122,9 @@ Dify 1.20.0 默认在 `docker/.env.example` 中启用 `COMPOSE_PROFILES=weaviate
 
 ---
 
-## 4. 分步部署实操指南（基于官方 v1.20.0 源码核验）
+## 4. 分步部署实操指南（Dify v1.20.0 实机验证）
 
-以下步骤均严格对照 `langgenius/dify` `v1.20.0` 官方 `docker/README.md` 与 `docker/docker-compose.yaml` 整理，可直接作为标准部署清单使用。
+以下步骤均对照 `langgenius/dify` `v1.20.0` 官方 `docker/README.md`、`docker/docker-compose.yaml` 并在 Rocky Linux 9.7 实验宿主机实测通过，可直接作为标准部署清单使用。
 
 ### 4.1 前置环境核对与模板初始化
 
@@ -176,6 +176,12 @@ COMPOSE_PROFILES=pgvector,postgresql,collaboration
 
 > [!TIP]
 > 在已有数据的环境中切换 `VECTOR_STORE` **只会改变新建知识库的默认索引后端**，不会自动迁移历史知识库向量。如果历史知识库仍使用 Weaviate，务必在 `COMPOSE_PROFILES` 中同时保留原服务（例如 `COMPOSE_PROFILES=weaviate,qdrant,postgresql,collaboration`）。
+>
+> **实机切换验证结论**：
+> - 切至 `qdrant` 后会拉起 `docker-qdrant-1`（`langgenius/qdrant:v1.8.3`），`api` 容器注入 `VECTOR_STORE=qdrant` 与 `QDRANT_URL=http://qdrant:6333`，未带凭据直连 Qdrant HTTP 端口会触发 `Invalid api-key` 鉴权拦截；
+> - 切至 `pgvector` 后会拉起 `docker-pgvector-1`（`pgvector/pgvector:pg16`，状态 `Up (healthy)`），`api` 容器注入 `VECTOR_STORE=pgvector` 与 `PGVECTOR_HOST=pgvector`，扩展目录已预置 `vector.control`；
+> - 修改 `.env` 的 `COMPOSE_PROFILES` 并执行 `docker compose up -d` **不会自动停止此前已经启动的旧向量库容器**（例如从 `weaviate` 切往 `qdrant` 后原 `weaviate` 容器仍保持运行），彻底下线旧服务须显式停止并移除旧容器；
+> - 若需启用 `knowledge-fs` Profile，注意其镜像 `langgenius/dify-knowledge-fs-api:deploy-konwledge` 在默认公共仓库会返回 `denied: requested access to the resource is denied` / `unauthorized: authentication required`（社区默认标准部署无需开启该 Profile）。
 
 ### 4.3 生产前必改的安全凭证与公开 URL 配置
 
@@ -285,34 +291,47 @@ docker compose up -d
 docker compose ps --all
 ```
 
-3. 预期容器与健康检查收敛状态对照：
+3. 预期容器与健康检查收敛状态对照（默认 16 个服务实测收敛状态）：
 
 | 服务名 | 内置健康检查探针（`v1.20.0` 原定义） | 正常收敛状态 |
 | :--- | :--- | :--- |
 | `init_permissions` | 一次性初始化 `/app/api/storage` 与 `/app/plugin_daemon/storage` 属主为 `1001:1001` | `Exited (0)`（正常退出） |
 | `db_postgres` | `pg_isready -h db_postgres -U "$POSTGRES_USER" -d "$POSTGRES_DB"`（间隔 `1s`） | `Up (healthy)` |
 | `redis` | `redis-cli ping \| grep -q PONG` | `Up (healthy)` |
-| `api` | `curl -f http://localhost:5001/health`（间隔 `30s`，启动宽限 `30s`） | `Up (healthy)` |
+| `api` | `curl -f http://localhost:5001/health`（间隔 `30s`，启动宽限 `30s`，就绪返回 `{"pid": ..., "status": "ok", "version": "1.20.0"}`） | `Up (healthy)` |
 | `sandbox` | `curl -f http://localhost:$SANDBOX_PORT/health`（默认 `8194`） | `Up (healthy)` |
 | `local_sandbox` | `curl -f http://localhost:5004/healthz` | `Up (healthy)` |
-| `worker` / `worker_beat` | `celery -A celery_healthcheck.celery inspect ping`（需将 `COMPOSE_WORKER_HEALTHCHECK_DISABLED=false` 才启用） | `Up` / `Up (healthy)` |
+| `worker` / `worker_beat` | 默认 `COMPOSE_WORKER_HEALTHCHECK_DISABLED=true` 不启用探针（开启见下方注意事项） | `Up` |
+| `api_websocket` / `web` / `nginx` / `weaviate` / `plugin_daemon` / `agent_backend` / `ssrf_proxy` / `agent_ssrf_proxy` | 长驻工作进程、网关与向量/沙箱代理服务 | `Up` |
 
-4. 确认健康状态全部就绪后，浏览器访问 `http://localhost/install`（或已配置的自定义端口/域名）完成管理员账号初始化。
+> [!NOTE]
+> **冷启动并发迁移实测现象**：默认状态下 `api`、`api_websocket`、`worker`、`worker_beat` 的 `MIGRATION_ENABLED` 均为 `true`，启动时都会执行 `flask upgrade-db`（4 核 CPU 下单个容器加载期间约占 `45%` CPU）。`worker` 抢先获得 Redis 迁移锁后打印 `Preparing database migration...` → `Database migration successful!`，其余容器（如 `api`）打印 `Database migration skipped`；因此首次冷启动或重启阶段 `api` 会短暂处于 `Up (unhealthy)`，待 Gunicorn 监听 `5001` 端口后自动转绿。
+
+4. 确认健康状态全部就绪后，浏览器访问 `http://localhost/install`（或已配置的自定义端口/域名）完成管理员账号初始化：
+
+![Dify v1.20.0 初始化管理员界面](./assets/docker-install-setup.png)
 
 ---
 
 ## 5. 常见部署坑点与排查手册
 
-1. **修改 `.env` 后执行 `docker compose restart` 不生效**：
-   - `docker compose restart` 仅重启容器进程，**不会重新解析 `.env` 或 `envs/**/*.env`**；任何环境变量改动后都必须执行 `docker compose up -d` 让 Compose 重建对应容器。
+1. **修改 `.env` 后执行 `docker compose restart` 不生效（已实机验证）**：
+   - `docker compose restart` 仅重启容器进程，**不会重新解析 `.env` 或 `envs/**/*.env`**；任何环境变量改动后都必须执行 `docker compose up -d --no-deps <service>` 让 Compose 重建对应容器。
+   - **实机验证记录**（以 `NGINX_CLIENT_MAX_BODY_SIZE` 为例）：仅 `.defaults` 存在时容器值为 `100M`；写入 `envs/infrastructure/nginx.env`（`150M`）+ `up -d` 后变为 `150M`；再写入根 `.env`（`200M`）但只执行 `docker compose restart nginx`，容器内仍停留在 `150M`，直到执行 `docker compose up -d --no-deps nginx` 才正式生效为 `200M`。
 2. **老版本升级后发现 `shared.env` 不再生效**：
    - Dify 1.20.0 已彻底废弃 `envs/core-services/shared.env`（Compose 中已不再加载）。迁移旧部署时，须将原 `shared.env` 中配置并入 `envs/core-services/api-worker.env`，并将公开 URL 变量（`CONSOLE_API_URL`、`CONSOLE_WEB_URL` 等）迁入 `envs/core-services/urls.env`。
-3. **Code 节点执行 Python 报错 `operation not permitted`**：
-   - 官方在 `v1.20.0` `sandbox.defaults` 与 `docker/README.md` 中明确注明：`dify-sandbox:0.2.15` 在关闭网络时（`SANDBOX_ENABLE_NETWORK=false`）会在 ARM64/AMD64 架构上因拦截 `epoll_pwait` 系统调用触发该报错。请保持 `SANDBOX_ENABLE_NETWORK=true`，依赖 `ssrf_proxy_network` 与 `ssrf_proxy` 完成网络隔离而非直接禁用沙箱网络。
+3. **Code 节点执行 Python 报错或超时中断（已实机复现）**：
+   - 官方在 `v1.20.0` `sandbox.defaults` 与 `docker/README.md` 中明确注明：`dify-sandbox:0.2.15` 在关闭网络时（`SANDBOX_ENABLE_NETWORK=false`）会在部分系统架构上因拦截 `epoll_pwait` 等系统调用导致异常。
+   - **实机复现对比**：在 `SANDBOX_ENABLE_NETWORK=true` 基线下调用 `http://sandbox:8194/v1/sandbox/run` 正常返回 `{"code":0,"message":"success","data":{"error":"","stdout":"{'ok': 42}\n"}}`；将 `SANDBOX_ENABLE_NETWORK` 改为 `false` 后，携带 `enable_network: true` 的请求立即返回 `{"code":-400,"message":"network is disabled, please enable it in the configuration","data":null}`，而携带 `enable_network: false` 的基础 Python 代码也会在等待 `15s` 后被 `signal: killed`（`TimeoutError`）强制终止。请保持 `SANDBOX_ENABLE_NETWORK=true`，依赖 `ssrf_proxy_network` 与 `ssrf_proxy` 完成网络隔离。
 4. **插件安装或调用返回 `401 Unauthorized`**：
    - 检查 `PLUGIN_DAEMON_KEY` 与 `PLUGIN_DIFY_INNER_API_KEY` 是否同时配置在根目录 `docker/.env`。如果只修改了 `plugin-daemon.env` 而未同步给 `api`、`worker` 与 `agent_backend`，服务间内部调用鉴权必然失败。
 5. **通过外部 Nginx / Cloudflare 代理后全员共享同一个限流桶**：
    - 默认 Nginx 模板会将 `X-Forwarded-For` 重写为 `$remote_addr` 并由 `api` 开启 `RESPECT_XFORWARD_HEADERS_ENABLED`。若前置还有一层负载均衡或 Cloudflare，须在 `docker/nginx/conf.d/` 中配置受信任代理 IP 段的 `set_real_ip_from` 与 `real_ip_recursive on`，避免限流与审计日志全部记在网关 IP 上。
+6. **慎开 `COMPOSE_WORKER_HEALTHCHECK_DISABLED=false`**：
+   - 实测将该值改为 `false` 后，`worker` 与 `worker_beat` 执行内置的 `celery -A celery_healthcheck.celery inspect ping` 探针会在 30s 内超时失败（`ExitCode: 69` / `Health check exceeded timeout (30s): Error: No nodes replied within time constraint`）导致容器状态变为 `unhealthy`。建议保持默认 `true`，改以任务消费日志与队列堆积监控替代。
+7. **镜像域名拉取与守护进程重启恢复注意点**：
+   - 向量库镜像 `cr.weaviate.io/semitechnologies/weaviate:1.39.13` 托管于独立镜像站，部分仅代理 Docker Hub 的国内镜像加速器无法加速该域名，拉取阶段需确保可直连或通过构建/拉取期代理完成（拉取后及时撤销 Docker daemon 代理配置，避免后续重启脱离隧道后无法工作）；
+   - 重启宿主机 Docker 守护进程（`systemctl restart docker`）前建议先执行 `docker compose stop`，否则直接强杀后个别容器可能因 containerd 残留任务报错 `AlreadyExists: task ... already exists`（若已出现，对该服务执行 `docker compose up -d --force-recreate --no-deps <service>` 重建容器即可无损恢复）。
 
 ---
 

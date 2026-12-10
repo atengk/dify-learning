@@ -52,7 +52,8 @@
 - **依赖彻底隔离**：`examples/` 下各实战子工程维护各自独立的依赖声明（如 `pyproject.toml` 或子目录 `package.json`），严禁将业务示例依赖混入根目录 VitePress `package.json`。
 
 ### 2.4 机密脱敏与安全红线
-- **全载体脱敏**：在文档正文、控制台截图、`dsl/*.yml` 及 `examples/` 中，记录 Dify API Key、模型供应商密钥、私有部署连接串、真实内网地址、登录账号邮箱或 Webhook Token 时，一律使用语义占位符（如 `app-YOUR_DIFY_API_KEY`、`YOUR_OPENAI_API_KEY`、`https://your-dify-domain.example.com`）或环境变量表达；截图前/后必须核查并遮罩敏感字段，严禁提交真实凭据。
+- **禁止暴露模型 API Key 与全部关键凭据**：严禁在任何仓库文档、`dsl/*.yml`、`examples/` 工程、脚本、日志或对话回复中暴露用户已配置的模型供应商 API Key（如通义 DashScope / OpenAI / Anthropic 等）、服务间内部密钥（`SECRET_KEY`、`PLUGIN_DAEMON_KEY`、`PLUGIN_DIFY_INNER_API_KEY`、`SANDBOX_API_KEY`、`DIFY_AGENT_LOCAL_SANDBOX_AUTH_TOKEN`）、数据库/Redis 连接串、访问 Token、JWT、个人邮箱/账号密码或真实内网地址。
+- **涉密必脱敏不变量**：在通过 `difyctl`、控制台、数据库、容器环境变量或日志探查环节一旦接触或读取到上述任意凭据与敏感信息，**一律强制脱敏处理**——在回复中自动掩码（如 `sk-***`），在文档与代码产物中统一替换为语义占位符（如 `app-YOUR_DIFY_API_KEY`、`YOUR_MODEL_API_KEY`、`YOUR_SECRET_TOKEN`、`https://your-dify-domain.example.com`）或环境变量表达式，严禁原样回填或直接输出；控制台截图前后必须核查并遮罩敏感字段。
 - **工具分工与鉴权约定**：应用创建、配置变更、自动化探查、DSL 导出导入与节点测试优先使用 `difyctl`（依托本地 OAuth Device Flow 登录态自动完成）；`chrome-devtools-mcp` 仅用于页面可视化核验与实景截图，登录控制台时直接读取环境变量 `DIFY_CONSOLE_URL`、`DIFY_CONSOLE_EMAIL`、`DIFY_CONSOLE_PASSWORD`。严禁将真实内网地址、登录账号、密码或密钥写入任何仓库文件、脚本、日志或对话回复。
 
 ### 2.5 代码质量与运行期防御
@@ -70,6 +71,14 @@
 - **LLM（高阶与复杂推理）**：`qwen4-max`（复杂逻辑编排、高精度结构化输出与多 Agent 协作；推理链备选：`deepseek-v4.1-flash`）；
 - **Text Embedding（向量化主线）**：`text-embedding-v4`（全阶段高质量知识库索引、分段与检索向量化）；
 - **Rerank（重排主线）**：`gte-rerank-v2`（混合检索精排与多知识库重排；注意：`qwen3-rerank`、`qwen3-vl-rerank`、`qwen3-vl-plus`、`qwen3.8-max` 及 `openai*` / `openai_api_compatible` 嵌入模型在当前实验环境未获调用授权，不得作为硬性依赖写入主线实操）。
+
+### 2.7 实验环境架构与资源基线
+全站实战、脚本与运维演练统一基于可控的 **本地实验环境 (Local Lab Environment)** 开展（术语定义见 `CONTEXT.md`）：
+- **单一可控全阶段环境**：使用本地虚拟机（如 SSH 别名 `local-vm`）部署的独立 **Dify Community v1.20.0** 实例承载 Stage 1~5 全部后续实验（含 Docker Compose 部署、Profile 切换、`sandbox`/`ssrf_proxy`/`INTERNAL_FILES_URL` 容器改造、Workflow/Agent/MCP 双向回调、Langfuse 可观测及升级备份演练）；
+- **控制面与鉴权对齐**：本机 `difyctl` 默认登录态与系统级 `DIFY_CONSOLE_*` 环境变量统一指向该本地实验环境，不将真实内网 IP、邮箱、密码或 API Key 写入任何仓库文件；Stage 1~2 已基于既定通义基线与 `examples/rag-corpus` 完成并发布的文档继续有效，需要时可通过 `rag-corpus seed` 一键重建隔离语料库。
+
+### 2.8 官方源码本地参考路径
+- **本地 Dify 源码克隆目录**：`D:\My\dev\dify`（`langgenius/dify` 官方仓库本地克隆，当前检出位于 `v1.20.0` 同期提交 `a893217e5f`）。后续需要核验 Dify API 路由、Schema、`docker-compose.yaml`、`.defaults` 模板、`ssrf_proxy` Squid 规则或节点源码实现时，**优先直接检索本地 `D:\My\dev\dify`**，减少重复外部网络拉取（若涉及版本发布基线细微差异，以 `local-vm` 运行的 `v1.20.0` 正式 Tag 实例为准）。
 
 ---
 

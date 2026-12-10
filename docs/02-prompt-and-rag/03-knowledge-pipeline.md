@@ -157,7 +157,7 @@ def main(raw_text: str) -> dict:
 ### 3.2 验证管线 DSL 导出、重导入与 `difyctl` 协同边界
 
 将画布菜单导出（或直接使用仓库已脱敏归档的 `dsl/02-rag/03-knowledge-pipeline.yml`），在「知识库 → 构建自定义知识库 → 从 DSL 文件导入」重导入实测时，Dify v1.20.0 可一次性完整还原 8 节点拓扑、插件依赖声明（`langgenius/tongyi:0.2.31`、`langgenius/parentchild_chunker:0.0.16`）与 7 项 `rag_pipeline_variables` Global Inputs 表单。与常规工作流相同，`dsl/02-rag/03-knowledge-pipeline.yml` 的核心结构分为三段：
-- **`dependencies`**：锁定插件版本与 Marketplace 哈希摘要，跨环境导入自动提示对齐依赖；
+- **`dependencies`**：锁定插件版本与 Marketplace 哈希摘要，跨环境导入自动提示对齐依赖（实测 `0.2.31` 导出的模板在已升级 `0.2.32` 的实例上可直接无警告兼容导入）；
 - **`kind: rag_pipeline` / `rag_pipeline`**：声明流水线名称、图标等元数据（区别于应用类的 `kind: app`）；
 - **`workflow.graph` & `workflow.rag_pipeline_variables`**：分别持久化画布节点/连线以及 `shared` 全局输入表单定义。
 
@@ -175,7 +175,8 @@ difyctl get knowledge_base --json
 #   "node_data": { "dataset_ids": ["<pipeline-dataset-id>"], "retrieval_mode": "multiple", ... }
 
 # 2. 若尝试用应用 DSL 校验命令检查 rag_pipeline YAML，会命中类型边界提示
-$yaml = Get-Content -Path "dsl/02-rag/03-knowledge-pipeline.yml" -Raw -Encoding UTF8
+# （PowerShell 5.1 下须用 [string] 剥离 Get-Content 的 PSPath 附加属性再转 JSON）
+$yaml = [string](Get-Content -Path "dsl/02-rag/03-knowledge-pipeline.yml" -Raw -Encoding UTF8)
 @{ yaml_content = $yaml } | ConvertTo-Json | difyctl check console_app dsl --input '@-' --json
 # 返回: bad_request - "Only workflow or advanced-chat DSLs can be checked"
 ```
@@ -199,10 +200,16 @@ $yaml = Get-Content -Path "dsl/02-rag/03-knowledge-pipeline.yml" -Raw -Encoding 
    - **根因**：PDF 解析器抽取第 2 页眉水印时没有先输出换行符，而是直接拼在上一页表格最后一格（`...值班经理审批NEBULAOPS INTERNAL...`）同一行，`^` 行首锚点直接失效。
    - **解法**：去掉 `^` 与 `$` 硬锚点，改用 `[ \t]*水印全文[ \t]*` 匹配并替换为 `\n`，最终字符数收敛至纯净的 `578` 字符。
 
-3. **插件提取器报错：`dify_extractor` 与容器 `FILES_URL` 回路不通**
-   - **现象**：将分支中的解析器换为市场插件 `langgenius/dify_extractor`（`0.1.5`）进行单节点试跑时，耗时 `2.405s` 后抛出 `ExtractionError: Failed to read file. Check that Dify FILES_URL is reachable from the plugin runtime`。
-   - **根因**：市场文件类插件运行在独立的 `plugin_daemon` 容器进程中，需要反向通过环境变量 `FILES_URL` 请求 API 服务的 `/files/...` 接口下载附件，内网宿主机未对齐内部可达域名时必然超时或拒绝（而如 `parentchild_chunker` 这类只传输纯文本字符串的插件不受此限）。
-   - **解法**：常规 PDF / Word / Markdown 优先直接使用内置 **`文档提取器 (document-extractor)`**（API 进程内直接读文件，实测 PDF 仅 `30.6 ms`），确需视觉/版面增强插件时再先修通容器间 `FILES_URL` 互访。
+3. **插件提取器报错：`dify_extractor` 与容器 `INTERNAL_FILES_URL` / `FILES_URL` 回路不通（已实机复现并闭环修复）**
+   - **现象**：将分支中的解析器换为市场插件 `langgenius/dify_extractor`（`0.1.5`）测试 `nebula-ops-noisy.pdf` 时，传给插件节点的 `file.url` 仅为无协议相对路径 `/files/<id>/file-preview?...`，约 `1.33s`（不同环境波动约 `1.3s~2.4s`）后节点抛出 `ExtractionError: Failed to read file. Check that Dify FILES_URL is reachable from the plugin runtime`；`plugin_daemon` 容器后端日志明确记录底层触发 `httpx.UnsupportedProtocol: Request URL is missing an 'http://' or 'https://' protocol.`（`dify_plugin/file/file.py` 要求补全可访问协议地址）。
+   - **源码级根因**：官方 `v1.20.0` 的 `envs/core-services/api-worker.defaults` 中 `FILES_URL` 与 `INTERNAL_FILES_URL` 默认均为注释留空状态（应用配置默认值为 `""`）。当工作流或 Pipeline 将 `File` 对象传入插件节点时，`graphon.file.File.to_plugin_parameter()` 会调用 `generate_url(for_external=False)`，内部按 `INTERNAL_FILES_URL or FILES_URL` 拼接下载前缀；两者均为空时即退化为无主机名的相对路径（而如 `parentchild_chunker` 这类仅传输纯文本字符串的插件不受此限）。
+   - **实机修复与验证闭环**：私有化 Docker Compose 环境下只需在 `envs/core-services/api-worker.env`（或根目录 `docker/.env`）补充容器内网地址并重建 `api`、`worker`、`worker_beat`（不影响浏览器公开域名与外部链接行为）：
+     ```dotenv
+     INTERNAL_FILES_URL=http://api:5001
+     ```
+     配置生效后在本地实验环境重跑完整 7 步 Pipeline 全部通过（总耗时 `3.376s`），其中 `dify_extractor` 节点耗时 **`699 ms`**（`0.699s`）并成功抽出 2 页 PDF 文本；随后发布流水线并完成 `nebula-ops-noisy.pdf`（`578` 词、`completed`）与 `product-pricing-guide.md`（`1597` 词、`completed`）双文件入库，针对 `"ERR-6104 召回偏差 如何处理"` 执行混合检索 + `gte-rerank-v2` 召回测试命中对应子分块，得分达 **`0.704`**。日常常规 PDF / Word / Markdown 场景仍推荐直接采用内置 **`文档提取器 (document-extractor)`**（API 进程内直读本地文件，实测 PDF 仅 `30.6 ms`，零跨容器网络开销）。
+
+![配置 INTERNAL_FILES_URL 修复 dify_extractor 后的流水线全链路运行追踪](./assets/pipeline-dify-extractor-fix.png)
 
 4. **在线数据源权限阻断：`Jina Reader` 空密钥占位在发布检查中被拦截**
    - **现象**：在容器联网连通性实测中，使用 `HTTP 请求` 节点直连 `GET https://r.jina.ai/https://example.com` 可正常返回 `200 OK`（正文含 `Title: Example Domain`），证明容器出口网络畅通；而安装 `langgenius/jina_datasource`（`0.0.13`）后，即使插件说明标注“允许不填 API Key 保存凭据”，保存空凭据（`credential: {}`）且单节点变量探测通过（`0.0086s`），但在点击 **发布** 时 `/console/api/rag/pipelines/datasource-plugins` 仍返回 `is_authorized: false`，检查清单报错 `请先授权`。

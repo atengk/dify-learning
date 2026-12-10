@@ -151,7 +151,8 @@ uv run rag-corpus eval --strategy hybrid_rerank --top-k 4 --score-threshold 0.25
 
 ```powershell
 # 1. 验证脱敏 Chatflow DSL 节点与边合法性（实测返回 valid: true, issues: []）
-$yaml = Get-Content -Path "dsl/02-rag/05-multi-kb-router-chatflow.yml" -Raw -Encoding UTF8
+#    注：PowerShell 5.1 下须用 [string] 剥离 Get-Content -Raw 附加的 PSPath 属性，避免 ConvertTo-Json 序列化为对象
+$yaml = [string](Get-Content -Path "dsl/02-rag/05-multi-kb-router-chatflow.yml" -Raw -Encoding UTF8)
 @{ yaml_content = $yaml } | ConvertTo-Json | difyctl check console_app dsl --input '@-' --json
 
 # 2. 导入前可先查询当前工作区隔离库 ID 替换 YAML 中的 00000000-... 占位符，再执行导入与发布
@@ -200,7 +201,8 @@ difyctl get run node --app-id "<ROUTER_APP_ID>" --run-id "<RUN_ID>" --json
 > [!TIP]
 > **单库 vs 多库检索语义 & 发布 CLI 备忘**：
 > - Dify Workflow 在配置 `knowledge-retrieval` 时，若开启单库 `retrieval_mode: multiple` + `gte-rerank-v2`，其前置粗排会先依据该知识库自身的「检索设置」（例如是否已在知识库设置页持久化为「混合检索」）生成候选集再交由重排器。因此生产上线前务必确认各个下游知识库的检索设置也同步切为 **高质量 + 混合检索**；
-> - 通过 `difyctl publish console_app --marked-name` 发布 Chatflow 版本时，`marked_name` 存在 **20 字符**上限校验（超过触发 `input_invalid`），建议采用精简语义标签如 `v1.0-stage2-router`。
+> - 通过 `difyctl publish console_app --marked-name` 发布 Chatflow 版本时，`marked_name` 存在 **20 字符**上限校验（超过触发 `input_invalid`），建议采用精简语义标签如 `v1.0-stage2-router`；
+> - 仓库 `dsl/02-rag/` 模板记录的 `langgenius/tongyi:0.2.31` 依赖在已安装新版 `0.2.32` 的 Dify 实例上实测可零警告兼容导入并端到端运行。
 
 ---
 

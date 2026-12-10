@@ -75,7 +75,7 @@ flowchart LR
 | 序号 | 拟定章节 | 核心理论与实战重点 | 截图 / 实测验证点 |
 | :--- | :--- | :--- | :--- |
 | `01` | Dify 1.20.0 核心架构与能力全景 | 应用类型矩阵（Chatbot / Agent / Chatflow / Workflow）、组件分层（Web/API/Worker/Sandbox/向量库） | Mermaid 架构图 + 控制台工作区首页截图 |
-| `02` | Docker Compose 私有化部署与配置详解 | 服务拓扑解析、分层 `.env` 配置、向量库 Profile 切换、沙箱网络隔离与健康检查 | 基于官方 `v1.20.0` 源码的 Compose 与分层环境变量核验（未实机探测宿主机运行态） |
+| `02` | Docker Compose 私有化部署与配置详解 | 服务拓扑解析、分层 `.env` 配置、向量库 Profile 切换、沙箱网络隔离与健康检查 | 基于 Rocky Linux 9.7 宿主机 Dify v1.20.0 的 Compose 实机启动、Profile 切换与故障复现闭环验证 |
 | `03` | 模型供应商配置与首个应用实战 | 接入 LLM / Embedding / Rerank 模型、创建首个基础对话应用并调试预览 | `difyctl get model` 核验 + 模型配置与对话调试截图 |
 | `04` | `difyctl` CLI 与 AI Agent 协同环境准备 | 安装验证、OAuth Device Flow 授权原理、`use workspace` 与只读探查（`get` / `describe`），建立“控制台 + CLI + Agent”实验底座 | 实测 `difyctl version`、`describe workspace`、`get console_app` 输出 |
 
@@ -157,7 +157,7 @@ flowchart TD
      - **常规篇「1 篇 = 1 切片」**：Stage 2、Stage 3、`04-01`/`03`/`05`、`05-02`/`03`/`04` 每篇独立成切片；
      - **前置工程与重型项目「底座 + 实战双切片」**：涉及新建 `examples/` 子工程或 Stage 5 三大综合项目时，先由前置切片交付可运行工程与 DSL 联调验证，再由下游切片专注端到端截图、实战正文撰写与阶段收口；
      - **`dsl/` 归档契约**：统一采用 `dsl/<阶段目录>/<序号>-<短语义名>.yml`（如 `dsl/02-rag/03-knowledge-pipeline.yml`、`dsl/05-projects/05-kb-support-chatflow.yml`），入库前须经 `difyctl check console_app dsl`（或实测导入）与 UUID/密钥脱敏核查；
-     - **`examples/` 技术栈与内网联调**：Python 子工程（`rag-corpus`、`python-service-api`、`python-mcp-server`、`project-kb-support`）统一采用 `uv` 管理（服务端采用 FastAPI + Pydantic v2 + 官方 `mcp` Python SDK，语料与接口脚本采用 `httpx` + `pytest`）；`ts-chatflow-web` 采用轻量 Vite + 原生 TypeScript 聚焦 SSE 流式协议解析（配 `tsc --noEmit`）。实操期间直接在本机同公司内网启动服务供 Dify 实机双向回调，文档与 DSL 统一脱敏为语义占位地址；
+     - **`examples/` 技术栈与内网联调**：Python 子工程（`rag-corpus`、`python-service-api`、`python-mcp-server`、`project-kb-support`）统一采用 `uv` 管理（服务端采用 FastAPI + Pydantic v2 + 官方 `mcp` Python SDK，语料与接口脚本采用 `httpx` + `pytest`）；`ts-chatflow-web` 采用轻量 Vite + 原生 TypeScript 聚焦 SSE 流式协议解析（配 `tsc --noEmit`）。实操期间直接在本地实验环境同一局域网（宿主机 ↔ `local-vm`）启动服务供 Dify 实机双向回调，文档与 DSL 统一脱敏为语义占位地址；
      - **`python-service-api/` 增量演进**：`Phase C3` 先建 OpenAPI 工具后端 → `Phase C4` 增补 Service API SSE 代理 → `Phase C5` 增补异步 Webhook 回调路由。
 
    - **`Phase C1`（Stage 2 · Prompt 与 RAG 管线，6 切片）**：
