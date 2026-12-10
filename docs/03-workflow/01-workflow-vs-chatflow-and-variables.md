@@ -5,8 +5,8 @@ prev:
   text: Stage 3 导读
   link: /03-workflow/
 next:
-  text: Stage 4 导读
-  link: /04-agent-and-tools/
+  text: 核心逻辑节点实战：LLM、问题分类、参数提取与模板转换
+  link: /03-workflow/02-core-logic-nodes-and-structured-output
 ---
 
 # Workflow 与 Chatflow 选型及变量生命周期

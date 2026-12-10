@@ -2,8 +2,8 @@
 title: Stage 4 导读
 order: 0
 prev:
-  text: Workflow 与 Chatflow 选型及变量生命周期
-  link: /03-workflow/01-workflow-vs-chatflow-and-variables
+  text: 核心逻辑节点实战：LLM、问题分类、参数提取与模板转换
+  link: /03-workflow/02-core-logic-nodes-and-structured-output
 next:
   text: Stage 5 导读
   link: /05-production-and-projects/

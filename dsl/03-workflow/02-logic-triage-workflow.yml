@@ -1,0 +1,427 @@
+app:
+  description: Dify Learning Stage 3 第 2 篇演示工作流：演示问题分类三路意图分诊、LLM Structured Output
+    与 Parameter Extractor 字段抽取对照及 Jinja2 模板转换拼装。
+  icon: 🧩
+  icon_background: '#EEF4FF'
+  icon_type: emoji
+  mode: workflow
+  name: dify-learning-s3-logic-triage
+  use_icon_as_answer_icon: false
+dependencies:
+- current_identifier: null
+  type: marketplace
+  value:
+    marketplace_plugin_unique_identifier: langgenius/tongyi:0.2.32@94075e6b5c308b9d22de4e2aea82182f219026ffea2f7622b98b992b60e86426
+    version: null
+kind: app
+site:
+  chat_color_theme: null
+  chat_color_theme_inverted: false
+  copyright: null
+  custom_disclaimer: ''
+  default_language: zh-Hans
+  description: null
+  icon: null
+  icon_background: null
+  icon_type: emoji
+  input_placeholder: null
+  privacy_policy: null
+  show_workflow_steps: true
+  title: dify-learning-s3-logic-triage
+  use_icon_as_answer_icon: false
+version: 0.7.0
+workflow:
+  conversation_variables: []
+  environment_variables: []
+  features:
+    file_upload: {}
+    retriever_resource:
+      enabled: true
+    sensitive_word_avoidance:
+      enabled: false
+    text_to_speech:
+      enabled: false
+      language: ''
+      voice: ''
+  graph:
+    edges:
+    - id: e-start-qc
+      source: '1761000002001'
+      sourceHandle: source
+      target: '1761000002002'
+      targetHandle: target
+      type: custom
+    - id: e-qc-gpu
+      source: '1761000002002'
+      sourceHandle: cls_gpu
+      target: '1761000002003'
+      targetHandle: target
+      type: custom
+    - id: e-qc-billing
+      source: '1761000002002'
+      sourceHandle: cls_billing
+      target: '1761000002004'
+      targetHandle: target
+      type: custom
+    - id: e-qc-general
+      source: '1761000002002'
+      sourceHandle: cls_general
+      target: '1761000002005'
+      targetHandle: target
+      type: custom
+    - id: e-gpu-tpl
+      source: '1761000002003'
+      sourceHandle: source
+      target: '1761000002006'
+      targetHandle: target
+      type: custom
+    - id: e-billing-tpl
+      source: '1761000002004'
+      sourceHandle: source
+      target: '1761000002006'
+      targetHandle: target
+      type: custom
+    - id: e-general-tpl
+      source: '1761000002005'
+      sourceHandle: source
+      target: '1761000002006'
+      targetHandle: target
+      type: custom
+    - id: e-tpl-end
+      source: '1761000002006'
+      sourceHandle: source
+      target: '1761000002007'
+      targetHandle: target
+      type: custom
+    nodes:
+    - data:
+        title: 开始
+        type: start
+        variables:
+        - allowed_file_extensions: []
+          allowed_file_types: []
+          allowed_file_upload_methods: []
+          default: ''
+          description: ''
+          hide: false
+          json_schema: null
+          label: 原始工单内容
+          max_length: 2000
+          options: []
+          required: true
+          type: paragraph
+          variable: ticket_text
+        - allowed_file_extensions: []
+          allowed_file_types: []
+          allowed_file_upload_methods: []
+          default: 王敏
+          description: ''
+          hide: false
+          json_schema: null
+          label: 提单人姓名
+          max_length: 64
+          options: []
+          required: false
+          type: text-input
+          variable: reporter_name
+      id: '1761000002001'
+      position:
+        x: 60
+        y: 260
+      sourcePosition: right
+      targetPosition: left
+      type: custom
+    - data:
+        classes:
+        - id: cls_gpu
+          label: ''
+          name: GPU 算力故障与显存/互联告警（CUDA OOM、NVLink 降速、驱动报错、GPU 节点离线等技术问题）
+        - id: cls_billing
+          label: ''
+          name: 计费、套餐升级与年度续费咨询（Nebula-Lite/Pro/Enterprise 报价、GPU 扩容配额与预算评估）
+        - id: cls_general
+          label: ''
+          name: 常规平台操作与控制台使用咨询（账号权限、文档指引、普通使用咨询）
+        instruction: 请依据工单文本的核心诉求归入唯一分支。涉及显卡报错、超时或硬件故障一律归入 cls_gpu；涉及价格、套餐升级、卡数扩容或预算一律归入
+          cls_billing。
+        model:
+          completion_params:
+            temperature: 0.1
+          mode: chat
+          name: qwen3.8-flash
+          provider: langgenius/tongyi/tongyi
+        query_variable_selector:
+        - '1761000002001'
+        - ticket_text
+        title: 工单意图分类器
+        type: question-classifier
+        vision:
+          configs:
+            detail: high
+            variable_selector:
+            - sys
+            - files
+          enabled: false
+      id: '1761000002002'
+      position:
+        x: 360
+        y: 260
+      sourcePosition: right
+      targetPosition: left
+      type: custom
+    - data:
+        context:
+          enabled: false
+          variable_selector: []
+        model:
+          completion_params:
+            temperature: 0.1
+          mode: chat
+          name: qwen3.8-flash
+          provider: langgenius/tongyi/tongyi
+        prompt_template:
+        - id: gpu-sys
+          role: system
+          text: 你是星云智算（NebulaOps）GPU 故障结构化解析器。请严格从工单原文抽取紧急度、GPU 型号、核心错误码/故障关键词、是否需升级
+            SRE 及一句话摘要。
+        - id: gpu-usr
+          role: user
+          text: '{{#1761000002001.ticket_text#}}'
+        structured_output:
+          schema:
+            additionalProperties: false
+            properties:
+              error_code:
+                description: 错误编号或核心异常标识，未提及则填 NONE
+                type: string
+              gpu_model:
+                description: GPU 型号，未提及则填 unknown
+                type: string
+              needs_escalation:
+                description: P0/严重故障时为 true
+                type: boolean
+              severity:
+                description: 紧急度等级：P0、P1 或 P2
+                enum:
+                - P0
+                - P1
+                - P2
+                type: string
+              summary:
+                description: 30 字以内技术故障摘要
+                type: string
+            required:
+            - severity
+            - gpu_model
+            - error_code
+            - needs_escalation
+            - summary
+            type: object
+        structured_output_enabled: true
+        title: GPU 故障结构化输出 (LLM)
+        type: llm
+        vision:
+          configs:
+            detail: high
+            variable_selector:
+            - sys
+            - files
+          enabled: false
+      id: '1761000002003'
+      position:
+        x: 720
+        y: 40
+      sourcePosition: right
+      targetPosition: left
+      type: custom
+    - data:
+        instruction: 从商务咨询文本中抽取目标套餐、GPU 卡数、人民币预算（元，如“12万”换算为 120000）以及计费周期。未提及的字段留空。
+        model:
+          completion_params:
+            temperature: 0.1
+          mode: chat
+          name: qwen3.8-flash
+          provider: langgenius/tongyi/tongyi
+        parameters:
+        - description: 目标产品套餐版本
+          name: target_tier
+          options:
+          - Nebula-Lite
+          - Nebula-Pro
+          - Nebula-Enterprise
+          required: true
+          type: string
+        - description: 计划采购或扩容的 GPU 数量
+          name: gpu_count
+          options: null
+          required: false
+          type: number
+        - description: 客户可接受人民币预算金额（元）
+          name: budget_cny
+          options: null
+          required: false
+          type: number
+        - description: 计费周期（monthly / annual / unknown）
+          name: billing_cycle
+          options:
+          - monthly
+          - annual
+          - unknown
+          required: false
+          type: string
+        query:
+        - '1761000002001'
+        - ticket_text
+        reasoning_mode: function_call
+        title: 商务参数提取器
+        type: parameter-extractor
+        vision:
+          configs:
+            detail: high
+            variable_selector:
+            - sys
+            - files
+          enabled: false
+      id: '1761000002004'
+      position:
+        x: 720
+        y: 260
+      sourcePosition: right
+      targetPosition: left
+      type: custom
+    - data:
+        context:
+          enabled: false
+          variable_selector: []
+        model:
+          completion_params:
+            temperature: 0.2
+          mode: chat
+          name: qwen3.8-flash
+          provider: langgenius/tongyi/tongyi
+        prompt_template:
+        - id: gen-sys
+          role: system
+          text: 你是星云智算（NebulaOps）平台顾问。请针对用户的常规使用咨询输出不超过 100 字的清晰答复建议。
+        - id: gen-usr
+          role: user
+          text: '{{#1761000002001.ticket_text#}}'
+        title: 常规咨询答复 (LLM)
+        type: llm
+        vision:
+          configs:
+            detail: high
+            variable_selector:
+            - sys
+            - files
+          enabled: false
+      id: '1761000002005'
+      position:
+        x: 720
+        y: 480
+      sourcePosition: right
+      targetPosition: left
+      type: custom
+    - data:
+        template: '### NebulaOps 工单分诊回执
+
+          - **提单人**：{{ reporter | default(''匿名用户'') }}
+
+          - **命中意图**：`{{ route_class }}`
+
+          {% if gpu_struct %}
+
+          - **处理通道**：`LLM Structured Output (JSON Schema)`
+
+          - **紧急度**：**{{ gpu_struct.severity }}** ｜ **升级 SRE**：{{ ''是'' if gpu_struct.needs_escalation
+          else ''否'' }}
+
+          - **设备与错误码**：`{{ gpu_struct.gpu_model }}` / `{{ gpu_struct.error_code }}`
+
+          - **故障摘要**：{{ gpu_struct.summary }}
+
+          {% elif ext_success is not none %}
+
+          - **处理通道**：`Parameter Extractor ({{ ''成功'' if ext_success else ''抽取异常''
+          }})`
+
+          - **目标套餐**：`{{ target_tier | default(''未指定'') }}`
+
+          - **GPU 需求 / 预算**：{{ gpu_count | default(''未明确'') }} 卡 ｜ ¥{{ budget_cny
+          | default(''待评估'') }}（周期：`{{ billing_cycle | default(''unknown'') }}`）
+
+          {% else %}
+
+          - **处理通道**：`标准文本生成`
+
+          - **答复建议**：{{ general_reply }}
+
+          {% endif %}'
+        title: 拼装标准化 Markdown 工单摘要
+        type: template-transform
+        variables:
+        - value_selector:
+          - '1761000002001'
+          - reporter_name
+          variable: reporter
+        - value_selector:
+          - '1761000002002'
+          - class_name
+          variable: route_class
+        - value_selector:
+          - '1761000002003'
+          - structured_output
+          variable: gpu_struct
+        - value_selector:
+          - '1761000002004'
+          - __is_success
+          variable: ext_success
+        - value_selector:
+          - '1761000002004'
+          - target_tier
+          variable: target_tier
+        - value_selector:
+          - '1761000002004'
+          - gpu_count
+          variable: gpu_count
+        - value_selector:
+          - '1761000002004'
+          - budget_cny
+          variable: budget_cny
+        - value_selector:
+          - '1761000002004'
+          - billing_cycle
+          variable: billing_cycle
+        - value_selector:
+          - '1761000002005'
+          - text
+          variable: general_reply
+      id: '1761000002006'
+      position:
+        x: 1080
+        y: 260
+      sourcePosition: right
+      targetPosition: left
+      type: custom
+    - data:
+        outputs:
+        - value_selector:
+          - '1761000002006'
+          - output
+          value_type: string
+          variable: triage_report
+        - value_selector:
+          - '1761000002002'
+          - class_name
+          value_type: string
+          variable: matched_route
+        title: 结束
+        type: end
+      id: '1761000002007'
+      position:
+        x: 1400
+        y: 260
+      sourcePosition: right
+      targetPosition: left
+      type: custom
+  rag_pipeline_variables: []
