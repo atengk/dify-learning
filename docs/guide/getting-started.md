@@ -60,10 +60,10 @@ flowchart LR
   />
   <VpCard
     title="Stage 5 · 生产运维与项目实战"
-    desc="覆盖 SSE 流式集成、Langfuse 可观测评测、向量库与集群调优、CI/CD 迁移及三大企业级项目闭环。"
+    desc="覆盖 SSE 流式集成、高可用与向量库调优、灾备 CI/CD 迁移及三大企业级项目闭环（05-02 Langfuse 策略性暂置）。"
     icon="i-lucide-rocket"
     badge="Stage 5"
-    badgeType="warning"
+    badgeType="success"
     link="../05-production-and-projects/"
   />
   <VpCard

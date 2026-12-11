@@ -5,7 +5,9 @@ order: 6
 prev:
   text: 【项目实战一】企业私有知识库智能客服系统
   link: /05-production-and-projects/05-enterprise-kb-customer-support
-next: false
+next:
+  text: 【项目实战三】企业内部业务助手智能体
+  link: /05-production-and-projects/07-internal-business-assistant-agent
 ---
 
 # 【项目实战二】自动化长文档解析与结构化提取流水线

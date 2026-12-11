@@ -161,26 +161,26 @@ flowchart TD
      - **`examples/` 技术栈与内网联调**：Python 子工程（`rag-corpus`、`python-service-api`、`python-mcp-server`、`project-kb-support`）统一采用 `uv` 管理（服务端采用 FastAPI + Pydantic v2 + 官方 `mcp` Python SDK，语料与接口脚本采用 `httpx` + `pytest`）；`ts-chatflow-web` 采用轻量 Vite + 原生 TypeScript（零 UI 框架）聚焦 `fetch` + `ReadableStream` SSE 解析（配 `tsc --noEmit`、`vite build` 与解析器单测）；`dify-cicd-ops` 收纳生产 HA Compose 模板、灾备与 CI/CD 运维脚本及 Workspace Skill 目录。实操期间直接在本地实验环境同一局域网（宿主机 ↔ `local-vm`）启动服务供 Dify 实机双向回调，文档与 DSL 统一脱敏为语义占位地址；
      - **`python-service-api/` 增量演进**：`Phase C3` 先建 OpenAPI 工具后端 → `Phase C4` 增补 Service API SSE 代理 → `Phase C5` 增补异步 Webhook 回调路由。
 
-   - **`Phase C1`（Stage 2 · Prompt 与 RAG 管线，6 切片）**：
+   - **`Phase C1`（Stage 2 · Prompt 与 RAG 管线，6 切片 · 已完成）**：
      拆分为 1 个前置语料底座切片 + `01`~`05` 五篇实战切片，全程采用 `dify-learning-s2-*` 隔离命名与通义模型基线（`qwen3.8-flash` / `text-embedding-v4` / `gte-rerank-v2`）：
      1）前置交付 `examples/rag-corpus/`（虚构企业“星云智算 / NebulaOps”多格式语料：`.md`/`.csv` 与脚本可控生成的含噪 `.docx`/`.pdf`、`eval_queries.json` 黄金评测集，以及对接标准公开 `/v1/datasets` 与 `/retrieve` 的幂等建库与 Hit@K 评测脚本），并在工作区按需安装 `langgenius/*` 官方提取、分块与数据源插件；
      2）实战主线聚焦传统 **知识库 (Dataset)** 与 **知识管线 (Knowledge Pipeline)**（仅对 1.20.0 `knowledge_fs` / `knowledge-retrieval-v2` 做轻量边界对照），其中 `02-03` 优先实测 `local_file` + `Jina Reader` 出站连通并以内网分支流兜底，`02-05` 结合 Chatbot 多知识库召回与最小 Chatflow 路由演示输出 Hit@K 量化对照（不越界引入 Stage 5 Langfuse）；
      3）向 `dsl/02-rag/` 归档 `01-prompt-lab-chatbot.yml`、`03-knowledge-pipeline.yml`、`05-multi-kb-router-chatflow.yml` 三份核心脱敏 YAML。
-   - **`Phase C2`（Stage 3 · Workflow 与 Chatflow 编排，6 切片）**：
+   - **`Phase C2`（Stage 3 · Workflow 与 Chatflow 编排，6 切片 · 已完成）**：
      沿用 NebulaOps 业务域并保持 `examples/` 零新增工程，串行交付 `01`~`06` 六篇（严格拆分 `assigner` 变量赋值与 `variable-aggregator` 变量聚合器；纳入 `parameter-extractor` 与 `list-operator` 实战，将 `human-input` 与 `trigger-*` 划出实操主线仅作定位与 CLI 边界说明）；全量归档 `01`~`06` 共 6 份脱敏 YAML 至 `dsl/03-workflow/`（工作区统一采用 `dify-learning-s3-*` 隔离命名），并在 `03-05` 实测 `dify-sandbox` 边界及 `local-vm` `ssrf_proxy` 内网拦截与白名单恢复闭环。
-   - **`Phase C3`（Stage 4 · Agent 与工具生态，7 切片）**：
+   - **`Phase C3`（Stage 4 · Agent 与工具生态，7 切片 · 已完成）**：
      延续 NebulaOps 业务域并统一采用 `dify-learning-s4-*` 隔离命名，按**「依赖就近前置」**顺序串行交付 7 个切片：`04-01` → `examples/python-service-api/` → `04-02` → `04-03` → `examples/python-mcp-server/` → `04-04` → `04-05`：
      1）依据 [ADR-0004](../adr/0004-stage4-agent-dual-track-and-native-mcp.md)，Agent 主线采用「经典 `agent-chat` + Workflow `Agent` 节点（`langgenius/agent`）」双轨实战（`Agents (BETA)` 仅作选型对照），`04-03` 聚焦插件消费侧依赖修复（`langgenius/json_process`）与凭证治理（`tavily` / `tongyi`），`04-04` 全面实操 Dify v1.20.0 原生双向 MCP（Client 接入与 App-as-MCP-Server 暴露）；
      2）`examples/python-service-api/`（FastAPI `:8081`，`uv` + `pytest` 零网络单测）先交付 NebulaOps `/healthz`、服务状态、工单读写、变更窗口与 Query 鉴权探针 5 组 REST 接口（兼容 `X-Nebula-Key`/`Bearer` Header 与 `?api_key=` Query 双鉴权，模块化 Router 预留 C4/C5 扩展缝）；`examples/python-mcp-server/`（官方 `mcp` SDK `FastMCP` Streamable HTTP `/mcp` `:8082` + Bearer 头校验）交付 3 个诊断工具与外部 Dify MCP Server 验收脚本；宿主机联调期间在 `local-vm` 配置 `ssrf_proxy` 精确 `/32` 白名单并于验收后复原；
      3）向 `dsl/04-agent/` 归档 8 份脱敏 YAML（`01-agent-chat-classic.yml`、`01-agent-node-strategy.yml`、`02-openapi-agent-chat.yml`、`03-plugin-dependency-demo.yml`、`04-mcp-client-workflow.yml`、`04-dify-mcp-server-workflow.yml`、`05-subflow-change-check.yml`、`05-multi-agent-supervisor.yml`），并在各章明确冷导入重绑定前置步骤。
-   - **`Phase C4`（Stage 5 上半程 · 生产工程化与运维篇 `01`/`03`/`04`，5 切片）**：
+   - **`Phase C4`（Stage 5 上半程 · 生产工程化与运维篇 `01`/`03`/`04`，5 切片 · 已完成）**：
      基于 `local-vm` 既有 `qdrant:v1.8.3`/`pgvector:pg16` 镜像与 Dify `v1.20.0` 源码核验，正式纳入 **`05-01`、`05-03`、`05-04`** 三篇交付，按蓝图降级规则**策略性暂置 `05-02`**（`v1.20.0` 已重构为 `trace-langfuse` OTLP/HTTP v4、社区版内置 Evaluation 返回 `404` 且 `local-vm` 剩余内存有限，保持 `05-01` ↔ `05-03` 跨篇翻页直连，绝不阻塞 `Phase C5`），按以下 5 个垂直切片顺序推进：
      1）**Slice 1（协议层 BFF 与 TS SSE 底座）**：在 `examples/python-service-api/` 挂载 `service_proxy` Router（托管 `DIFY_*_API_KEY`、缺省对代理路由 `503` 快速失败且不破坏 Stage 4 启动/单测，支持可选 `NEBULAOPS_BFF_CLIENT_TOKEN` 与 CORS），新建零框架 `examples/ts-chatflow-web/`（Vite `/bff` 开发代理 + 原生 TS `fetch`/`ReadableStream` 解析器单测），复用 `dify-learning-s2-multi-kb-router` 与 `dify-learning-s3-cli-debug` 完成联调（不提前耦合 `05-05` 客服护栏与工单转接）；
      2）**Slice 2（`05-01` 教程）**：基于 Slice 1 实测结果与脱敏截图交付 `05-production-and-projects/01-service-api-and-sse.md`；
      3）**Slice 3（`05-03` 运维与向量调优）**：在 `local-vm` 依次切至 Qdrant 与 pgvector 对临时基准库采集索引元数据与查询延迟后彻底清理并恢复 `weaviate,postgresql,collaboration`，完成外部 PG（卸载 `postgresql` Profile）/ 外部 Redis（`docker-compose.override.yaml` 解除强依赖）/ Nginx TLS 与 `proxy_buffering off` 无损验证，落地 `examples/dify-cicd-ops/compose/` 与 `05-production-and-projects/03-production-ha-and-vector-tuning.md`；
      4）**Slice 4（`dify-cicd-ops` 脚本与实机灾备/CI/CD 底座）**：完善 `examples/dify-cicd-ops/`（`backup/`、`cicd/`、`skills/nebulaops-incident-triage/`），实测 `dify` / `dify_plugin` 备份并恢复至临时隔离 `postgres:15-alpine` 容器校验完整性、核验 `dify-env-sync.py` 升级预检，跑通 `difyctl` DSL 迁移与 Workspace Skill `v1 -> v2 -> 回滚` 及 `--draft-hash` 冲突测试；
      5）**Slice 5（`05-04` 教程与 `Phase C4` 收口）**：交付 `05-production-and-projects/04-upgrade-backup-and-cicd.md`，刷新 `05-production-and-projects/index.md` 状态徽标与跨篇 `prev`/`next` 链（跳过暂置 `05-02`），通过 `pnpm typecheck && pnpm build` 验收。
-   - **`Phase C5`（Stage 5 下半程 · 三大企业级项目实战 `05`~`07`，6 切片）**：
+   - **`Phase C5`（Stage 5 下半程 · 三大企业级项目实战 `05`~`07`，6 切片 · 已完成）**：
      依据 [ADR-0005](../adr/0005-phase-c5-project-boundaries-and-guardrails.md) 锁定工程边界与全通道护栏策略，继续维持 `05-02`（Langfuse）策略性暂置，全阶段联调沿用 `local-vm` `ssrf_proxy` `/32` 精准白名单并于每项验收后安全复原，按以下 **6 个垂直切片**串行交付与终验闭环：
      1）**Slice 1（`05-05` 客服底座与 Chatflow 联调）**：新建 `examples/project-kb-support/`（`uv` + FastAPI `:8082` + 嵌入式双栏静态工作台，提供访客鉴权、滑动窗口限流 `429`、SSE 流式转发、`POST /api/handoff/tickets` 转接回调、坐席队列与人工接管互斥状态机——工单 `open`/`claimed` 期间暂停 AI 转发，结单 `resolved` 后恢复 AI）；在工作区创建并实测 `dify-learning-s5-kb-support`（复用 `rag-corpus` 隔离知识库 + 原生 `keywords` 双向 `Content Moderation` + `Question Classifier` 路由 + 会话变量 `handoff_ticket_id` 防重转接 + `Fail Branch` 兜底），归档脱敏 YAML 至 `dsl/05-projects/05-kb-support-chatflow.yml`；
      2）**Slice 2（`05-05` 客服教程与截图）**：基于 Slice 1 实跑记录与脱敏截图（控制台 Chatflow 画布/敏感词配置、`project-kb-support` 双栏转接与坐席接管视图）交付 `docs/05-production-and-projects/05-enterprise-kb-customer-support.md`；

@@ -12,7 +12,7 @@ next:
 # Stage 5 · 生产运维与项目实战
 
 > [!NOTE]
-> 本阶段严格遵循 **先验证后入库** 原则：所有 Service API 流式联调、Langfuse 可观测性核验、向量库/容器生产调优参数、`difyctl` 跨环境迁移命令及三大端到端**项目级实战**均需真机实跑验证后随 Phase C 发布。当前页面作为**阶段导读**呈现生产交付全貌，不预设未建章节链接。
+> 本阶段严格遵循 **先验证后入库** 原则：除 `02`（Langfuse 专题）因独立可观测环境约束策略性暂置外，Stage 5 生产运维核心篇（`01`、`03`、`04`）与三大企业级项目实战（`05`~`07`）均已在 **本地实验环境 (`Local Lab Environment`)** 完成真机实跑、脱敏截图与配套工程闭环发布。
 
 ---
 
@@ -36,14 +36,14 @@ next:
 | `04` | [Dify 版本升级、数据备份恢复与 `difyctl` CI/CD 迁移](./04-upgrade-backup-and-cicd.md) | `dify` / `dify_plugin` 双库冷热备份与隔离恢复、`1.x` 升级预检、跨环境 `difyctl` DSL 迁移与 Workspace Skill 治理 | 实测 `dify-cicd-ops` 隔离恢复、`difyctl` 迁移与 Skill 版本回滚 | <VpBadge type="success" text="已发布" /> |
 | `05` | [【项目实战一】企业私有知识库智能客服系统](./05-enterprise-kb-customer-support.md) | Chatflow + 混合检索 + Rerank + 敏感词护栏 + 人工转接回调 + 鉴权 BFF 网关 | 完整 DSL + BFF 配套工程实跑 + 实景截图 | <VpBadge type="success" text="已发布" /> |
 | `06` | [【项目实战二】自动化长文档解析与结构化提取流水线](./06-long-document-extraction-pipeline.md) | Workflow 并发迭代 + 分段摘要聚合 + Fail Branch 容错 + Webhook 异步回调业务系统 | 完整 DSL + Python 回调接收端实跑验证 | <VpBadge type="success" text="已发布" /> |
-| `07` | 【项目实战三】企业内部业务助手智能体（OpenAPI + MCP） | Agent 调度企业内部只读/受控写操作 API 与 MCP 服务 + 操作确认护栏与审计日志 | 完整 DSL + MCP Server 实跑 + 全链路追踪截图 | <VpBadge type="warning" text="待实操验证" /> |
+| `07` | [【项目实战三】企业内部业务助手智能体](./07-internal-business-assistant-agent.md) | Chatflow Agent + 只读 MCP 诊断与 OpenAPI 两阶段受控写护栏 + 不可变审计闭环 | 完整 DSL + MCP/OpenAPI 双后端实跑 + 403/409 全链路截图 | <VpBadge type="success" text="已发布" /> |
 
 ---
 
-## 3. 拟交付配套制品规划
+## 3. 阶段配套制品清单
 
-遵循 [ADR-0003 同构工程决策](../adr/0003-co-located-dsl-and-isolated-examples.md)，本阶段将在实测闭环后按需建立完整三位一体项目级资产：
+遵循 [ADR-0003 同构工程决策](../adr/0003-co-located-dsl-and-isolated-examples.md)，本阶段已按项目与场景沉淀完整三位一体资产：
 
-- **实景截图资产**：存放于本阶段同级 `./assets/` 目录；
-- **应用编排定义 (DSL)**：归档于仓库根目录 `dsl/05-projects/`；
-- **依赖隔离示例工程**：在仓库根目录按需建立 `examples/ts-chatflow-web/`（Vite + 原生 TypeScript SSE 客户端）、`examples/dify-cicd-ops/`（生产 HA Compose 模板、灾备恢复、CI/CD 迁移脚本与 Workspace Skill 资产）与 `examples/project-kb-support/`（Phase C5 智能客服配套 BFF 服务），并扩展 `examples/python-service-api/`（`service_proxy` BFF 代理与 `webhooks` 异步回调路由）与联动既有 `examples/python-mcp-server/`。
+- **实景截图资产**：统一归档于本阶段同级 `./assets/` 目录；
+- **应用编排定义 (DSL)**：归档于仓库根目录 `dsl/05-projects/`（包含 `05-kb-support-chatflow.yml`、`06-long-doc-extraction-workflow.yml`、`07-business-assistant-chatflow.yml`）；
+- **依赖隔离示例工程**：包含 `examples/ts-chatflow-web/`（Vite + 原生 TypeScript SSE 客户端）、`examples/dify-cicd-ops/`（生产 HA Compose 模板、灾备恢复、CI/CD 迁移脚本与 Workspace Skill 资产）、`examples/project-kb-support/`（智能客服鉴权限流 BFF 与双栏坐席工作台）、增量扩展的 `examples/python-service-api/`（`service_proxy` BFF、`webhooks` 异步回调及两阶段写操作/审计路由）与只读诊断 `examples/python-mcp-server/`。
