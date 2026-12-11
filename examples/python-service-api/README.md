@@ -6,7 +6,7 @@
 
 ## 1. 业务端点与双鉴权矩阵
 
-围绕虚构企业 **星云智算（NebulaOps）** 运维值班场景暴露 5 组业务端点（共 7 个公开 OpenAPI Operation，远低于 Dify 单提供方 100 接口上限）及 1 个隐藏重置端点：
+围绕虚构企业 **星云智算（NebulaOps）** 运维值班场景暴露 OpenAPI 3.1 业务端点（Stage 4 基础 `7` 个 + Stage 5 Phase C5 `05-07` 受控写操作与审计 `3` 个，共 `10` 个公开 OpenAPI Operation，远低于 Dify 单提供方 `100` 接口上限）及 1 个隐藏重置端点：
 
 | 分组 | 方法与路径 | `operationId` | 鉴权方式 | 核心职责 |
 | :--- | :--- | :--- | :--- | :--- |
@@ -17,7 +17,10 @@
 | 工单创建 | `POST /api/v1/tickets` | `createOpsTicket` | Header（Custom / Bearer） | 创建新工单（自动分配 `INC-2026-xxxx`） |
 | 变更窗口 | `GET /api/v1/change-windows/check` | `checkChangeFreezeWindow` | Header（Custom / Bearer） | 核查目标服务是否处于变更冻结窗口 |
 | 审计探针 | `GET /api/v1/audit/query-auth-probe` | `verifyQueryParamAuth` | **Query Param**（`?api_key=`） | 专项验证 Dify `api_key_query` 查询参数鉴权 |
-| 演示重置 | `POST /api/v1/admin/reset` | `include_in_schema=False` | Header（Custom / Bearer） | 重置内存工单回初始种子状态 |
+| 受控预检 | `POST /api/v1/actions/prepare` | `prepareServiceAction` | Header（Custom / Bearer） | 评估冻结策略并签发一次性 `confirm_token`（写 `prepared` 审计） |
+| 受控执行 | `POST /api/v1/actions/execute` | `executeServiceAction` | Header（Custom / Bearer） | 校验并原子消费 `confirm_token` 执行写操作（异常写 `blocked` 返回 `403`/`409`） |
+| 审计流水 | `GET /api/v1/audit/operations` | `listAuditLogs` | Header（Custom / Bearer） | 按服务/状态/动作倒序检索不可变审计事件（无匹配返回 `[]`） |
+| 演示重置 | `POST /api/v1/admin/reset` | `include_in_schema=False` | Header（Custom / Bearer） | 重置内存工单与服务状态回初始种子数据 |
 
 ### 鉴权拦截规则与 Dify 对齐
 - **未传凭据 / 空令牌**：统一返回 `HTTP 401 Unauthorized`；
@@ -53,6 +56,7 @@ cp .env.example .env
 - `NEBULAOPS_BFF_CLIENT_TOKEN`：可选前端调用 `/bff/v1/*` 时验证的客户端令牌（支持 `X-BFF-Token` 或 `Authorization: Bearer`）
 - `DIFY_PROXY_TIMEOUT_SECONDS`：转发至上游 Dify 的流式读取超时（默认 `120` 秒）
 - `NEBULAOPS_WEBHOOK_SECRET`：Stage 5 Phase C5 异步 Webhook 回调校验密钥（HMAC-SHA256 / 共享密钥；留空对 `/webhooks/v1/*` 返回 `503`）
+- `NEBULAOPS_ACTION_TOKEN_TTL_SECONDS`：Stage 5 Phase C5（`05-07`）受控写操作 `confirm_token` 有效期（默认 `600` 秒）
 - `DIFY_DOC_PIPELINE_API_KEY`：Stage 5 `run-doc-pipeline` 命令触发长文档流水线使用的 Dify 应用密钥占位符
 
 ### 2.3 Phase C4 / C5 内部扩展路由（均从 OpenAPI 工具 Schema 隐藏）

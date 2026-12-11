@@ -47,7 +47,7 @@ def test_webhooks_hidden_from_openapi_schema_and_empty_returns_list() -> None:
     app = create_app(_build_settings())
     openapi_paths = app.openapi()["paths"]
     assert not any(path.startswith("/webhooks/") for path in openapi_paths)
-    assert len(openapi_paths) == 7
+    assert len(openapi_paths) == 9
 
     client = TestClient(app)
     resp = client.get(

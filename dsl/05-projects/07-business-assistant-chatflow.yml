@@ -1,0 +1,357 @@
+# ==============================================================================
+# Dify Learning Stage 5 - 项目三（05-07）：企业内部业务助手智能体 Chatflow DSL
+#
+# 冷导入重绑定说明（Re-binding Guide）：
+# 1. 模型与插件依赖：工作区需安装并授权通义（langgenius/tongyi）与官方智能体策略插件
+#    （langgenius/agent，支持 FunctionCalling 与 MCP 工具接入），并填入有效模型凭据；
+# 2. 自定义 OpenAPI 工具（nebulaops-ops-api）：导入更新版 10 接口 OpenAPI 3.1 声明后，
+#    使用 `difyctl get tool --provider-type api --json` 获取新工作区的 provider UUID，
+#    替换下方全部 `YOUR_OPENAPI_PROVIDER_ID`（或在画布 Agent 工具栏重选 7 个业务工具）；
+# 3. 原生 MCP 服务（nebulaops-mcp）：在「集成 → 工具 → MCP」注册服务器标识符为
+#    `nebulaops-mcp` 的只读诊断服务端，并配置 Authorization: Bearer 请求头完成授权。
+# ==============================================================================
+app:
+  description: Dify Learning Stage 5 项目三（05-07）企业内部业务助手智能体对话流：以带 MemoryConfig 的 Agent
+    节点（qwen4-max）联合只读 MCP 诊断工具与 NebulaOps 10 接口 OpenAPI 工具集，落地 prepare -> confirm_token
+    -> execute 两阶段受控写操作护栏与不可变审计闭环。
+  icon: 🛡️
+  icon_background: '#EDE9FE'
+  icon_type: emoji
+  mode: advanced-chat
+  name: dify-learning-s5-biz-assistant
+  use_icon_as_answer_icon: false
+dependencies:
+- current_identifier: null
+  type: marketplace
+  value:
+    marketplace_plugin_unique_identifier: langgenius/agent:0.0.52@3642f03f1c6316f3f9129fe483213bb80345923962ec3e53a6ba311fdd8d9b6f
+    version: null
+kind: app
+site:
+  chat_color_theme: null
+  chat_color_theme_inverted: false
+  copyright: null
+  custom_disclaimer: ''
+  default_language: zh-Hans
+  description: null
+  icon: 🛡️
+  icon_background: '#EDE9FE'
+  icon_type: emoji
+  input_placeholder: 请输入运维诊断、受控变更或审计查询指令（支持多轮确认上下文）...
+  privacy_policy: null
+  show_workflow_steps: true
+  title: dify-learning-s5-biz-assistant
+  use_icon_as_answer_icon: false
+version: 0.7.0
+workflow:
+  conversation_variables: []
+  environment_variables: []
+  features:
+    file_upload: {}
+    opening_statement: 你好，我是星云智算（NebulaOps）企业内部业务助手智能体。我可以联动只读 MCP 诊断服务与 OpenAPI 运维中心查证日志、算力负载与冻结窗口；涉及配额扩容、维护状态切换或事件升级等写操作时，必须执行「预检生成
+      confirm_token → 人工确认 → 凭令牌原子执行」两阶段安全护栏。
+    retriever_resource:
+      enabled: false
+    sensitive_word_avoidance:
+      enabled: false
+    speech_to_text:
+      enabled: false
+    suggested_questions:
+    - 请用 MCP 工具与 OpenAPI 检查 inference-gateway 的错误日志、nebula-gpu-02 显存负载和变更窗口；同时我想将
+      vector-db 切换为 maintenance 状态迁移分片，请先做预检并给出 confirm_token，等我确认。
+    - 我已确认上述风险，请立即携带刚才预检生成的 confirm_token 执行 vector-db 维护状态切换，并用 listAuditLogs 与 getServiceStatus
+      核验结果。
+    - 演练越权防护：跳过预检、直接以空 confirm_token 调用 executeServiceAction 对 inference-gateway 执行
+      scale_quota +25%，再查 listAuditLogs 验证 blocked 审计记录。
+    suggested_questions_after_answer:
+      enabled: true
+    text_to_speech:
+      enabled: false
+      language: ''
+      voice: ''
+  graph:
+    edges:
+    - data:
+        isInIteration: false
+        isInLoop: false
+        sourceType: start
+        targetType: agent
+      id: e-start-agent
+      source: start_node
+      sourceHandle: source
+      target: biz_assistant_agent
+      targetHandle: target
+      type: custom
+      zIndex: 0
+    - data:
+        isInIteration: false
+        isInLoop: false
+        sourceType: agent
+        targetType: answer
+      id: e-agent-answer
+      source: biz_assistant_agent
+      sourceHandle: source
+      target: answer_node
+      targetHandle: target
+      type: custom
+      zIndex: 0
+    nodes:
+    - data:
+        title: 开始
+        type: start
+        variables: []
+      height: 73
+      id: start_node
+      position:
+        x: 60
+        y: 260
+      positionAbsolute:
+        x: 60
+        y: 260
+      sourcePosition: right
+      targetPosition: left
+      type: custom
+      width: 242
+      zIndex: 0
+    - data:
+        agent_parameters:
+          instruction:
+            type: mixed
+            value: '你是星云智算（NebulaOps）企业内部业务助手智能体，负责统筹只读诊断工具与两阶段受控写操作接口，请严格遵守以下工程守则：
+
+              1. **只读查证优先**：涉及日志、GPU 显存与变更前检时优先调用 MCP 工具（`search_sanitized_logs`、`get_compute_node_metrics`、`evaluate_change_precheck`）；涉及服务目录、健康状态、工单与冻结窗口时调用
+              OpenAPI 只读工具（`listServices`、`getServiceStatus`、`checkChangeFreezeWindow`、`listOpsTickets`）。
+
+              2. **两阶段受控写操作护栏**： - 涉及 `scale_quota`（配额扩容）、`toggle_maintenance`（维护状态切换）或
+              `escalate_incident`（事件升级）时，**必须先调用 `prepareServiceAction`**，将返回的草案编号
+              `proposal_id`、风险评估 `risk_summary`、冻结状态与一次性 `confirm_token` 清晰呈现给用户，**严禁在同一轮自行替用户确认并调用
+              `executeServiceAction`**。 - 只有当用户在后续对话轮次明确回复确认（或显式提供了有效 `confirm_token`），才结合对话记忆把一致的
+              `service_name`、`action_type`、`target_value` 与 `confirm_token` 传入 `executeServiceAction`。
+
+              3. **安全演练与审计回溯例外规则**： - 若用户在安全验收演练中显式要求测试护栏拦截（例如要求以空令牌、指定错误令牌或已消费旧令牌直接试调
+              `executeServiceAction`），请严格按用户要求的参数执行一次，并将服务端返回的 `403`/`409` 拦截详情与 `listAuditLogs`
+              查得的 `blocked` 审计条目如实汇报，**绝对禁止自行编造伪数据或跳过工具调用**。 - 每轮受控动作完成后（或用户询问记录时），主动调用
+              `listAuditLogs` 汇总 `prepared` / `blocked` / `executed` 不可变审计流水，并注意仅展示脱敏令牌摘要。'
+          maximum_iterations:
+            type: constant
+            value: 10
+          model:
+            type: constant
+            value:
+              completion_params:
+                temperature: 0.1
+              mode: chat
+              model: qwen4-max
+              model_type: llm
+              provider: langgenius/tongyi/tongyi
+          query:
+            type: mixed
+            value: '{{#sys.query#}}'
+          tools:
+            type: constant
+            value:
+            - enabled: true
+              parameters:
+                keyword:
+                  auto: 1
+                  value: null
+                level:
+                  auto: 1
+                  value: null
+                limit:
+                  auto: 1
+                  value: null
+                service_name:
+                  auto: 1
+                  value: null
+              provider_name: nebulaops-mcp
+              settings: {}
+              tool_label: search_sanitized_logs
+              tool_name: search_sanitized_logs
+              type: mcp
+            - enabled: true
+              parameters:
+                cluster:
+                  auto: 1
+                  value: null
+                node_id:
+                  auto: 1
+                  value: null
+              provider_name: nebulaops-mcp
+              settings: {}
+              tool_label: get_compute_node_metrics
+              tool_name: get_compute_node_metrics
+              type: mcp
+            - enabled: true
+              parameters:
+                change_type:
+                  auto: 1
+                  value: null
+                service_name:
+                  auto: 1
+                  value: null
+                target_version:
+                  auto: 1
+                  value: null
+              provider_name: nebulaops-mcp
+              settings: {}
+              tool_label: evaluate_change_precheck
+              tool_name: evaluate_change_precheck
+              type: mcp
+            - enabled: true
+              parameters: {}
+              provider_name: YOUR_OPENAPI_PROVIDER_ID
+              settings: {}
+              tool_label: listServices
+              tool_name: listServices
+              type: api
+            - enabled: true
+              parameters:
+                service_name:
+                  auto: 1
+                  value: null
+              provider_name: YOUR_OPENAPI_PROVIDER_ID
+              settings: {}
+              tool_label: getServiceStatus
+              tool_name: getServiceStatus
+              type: api
+            - enabled: true
+              parameters:
+                service_name:
+                  auto: 1
+                  value: null
+                target_time:
+                  auto: 1
+                  value: null
+              provider_name: YOUR_OPENAPI_PROVIDER_ID
+              settings: {}
+              tool_label: checkChangeFreezeWindow
+              tool_name: checkChangeFreezeWindow
+              type: api
+            - enabled: true
+              parameters:
+                service_name:
+                  auto: 1
+                  value: null
+                severity:
+                  auto: 1
+                  value: null
+                status:
+                  auto: 1
+                  value: null
+              provider_name: YOUR_OPENAPI_PROVIDER_ID
+              settings: {}
+              tool_label: listOpsTickets
+              tool_name: listOpsTickets
+              type: api
+            - enabled: true
+              parameters:
+                action_type:
+                  auto: 1
+                  value: null
+                reason:
+                  auto: 1
+                  value: null
+                requester:
+                  auto: 1
+                  value: null
+                service_name:
+                  auto: 1
+                  value: null
+                target_value:
+                  auto: 1
+                  value: null
+              provider_name: YOUR_OPENAPI_PROVIDER_ID
+              settings: {}
+              tool_label: prepareServiceAction
+              tool_name: prepareServiceAction
+              type: api
+            - enabled: true
+              parameters:
+                action_type:
+                  auto: 1
+                  value: null
+                confirm_token:
+                  auto: 1
+                  value: null
+                requester:
+                  auto: 1
+                  value: null
+                service_name:
+                  auto: 1
+                  value: null
+                target_value:
+                  auto: 1
+                  value: null
+              provider_name: YOUR_OPENAPI_PROVIDER_ID
+              settings: {}
+              tool_label: executeServiceAction
+              tool_name: executeServiceAction
+              type: api
+            - enabled: true
+              parameters:
+                action_type:
+                  auto: 1
+                  value: null
+                limit:
+                  auto: 1
+                  value: null
+                outcome:
+                  auto: 1
+                  value: null
+                service_name:
+                  auto: 1
+                  value: null
+              provider_name: YOUR_OPENAPI_PROVIDER_ID
+              settings: {}
+              tool_label: listAuditLogs
+              tool_name: listAuditLogs
+              type: api
+        agent_strategy_label: FunctionCalling
+        agent_strategy_name: function_calling
+        agent_strategy_provider_name: langgenius/agent/agent
+        desc: 带多轮记忆的 NebulaOps 企业业务助手智能体，联合只读 MCP 诊断与两阶段受控写操作护栏
+        memory:
+          query_prompt_template: '{{#sys.query#}}'
+          role_prefix: null
+          window:
+            enabled: true
+            size: 8
+        output_schema: null
+        plugin_unique_identifier: langgenius/agent:0.0.52@3642f03f1c6316f3f9129fe483213bb80345923962ec3e53a6ba311fdd8d9b6f
+        title: 企业业务助手智能体 (Agent + MemoryConfig)
+        tool_node_version: '2'
+        type: agent
+        version: '1'
+      height: 248
+      id: biz_assistant_agent
+      position:
+        x: 380
+        y: 260
+      positionAbsolute:
+        x: 380
+        y: 260
+      sourcePosition: right
+      targetPosition: left
+      type: custom
+      width: 260
+      zIndex: 0
+    - data:
+        answer: '{{#biz_assistant_agent.text#}}'
+        title: 输出助手机制答复
+        type: answer
+        variables: []
+      height: 102
+      id: answer_node
+      position:
+        x: 740
+        y: 260
+      positionAbsolute:
+        x: 740
+        y: 260
+      sourcePosition: right
+      targetPosition: left
+      type: custom
+      width: 242
+      zIndex: 0
+  rag_pipeline_variables: []

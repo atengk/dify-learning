@@ -225,7 +225,8 @@ def test_openapi_schema_meets_dify_constraints(client: TestClient) -> None:
                 for param in operation.get("parameters", []):
                     assert "anyOf" not in param.get("schema", {}), f"参数 {param} 不应含 anyOf 联合类型"
 
-    assert len(operation_ids) == 7
+    assert len(operation_ids) == 10
+    assert {"prepareServiceAction", "executeServiceAction", "listAuditLogs"}.issubset(set(operation_ids))
     assert len(operation_ids) < 100
     assert len(set(operation_ids)) == len(operation_ids)
 

@@ -15,6 +15,7 @@ from __future__ import annotations
 from fastapi import FastAPI
 
 from nebulaops_api.routers import (
+    actions,
     admin,
     audit,
     changes,
@@ -27,12 +28,13 @@ from nebulaops_api.routers import (
 
 
 def register_routers(app: FastAPI) -> None:
-    """将所有 NebulaOps 模块化路由（OpenAPI 工具端点与 BFF 代理路由）注册至 FastAPI 实例。"""
+    """将所有 NebulaOps 模块化路由（OpenAPI 工具端点、BFF 代理与异步回调）注册至 FastAPI 实例。"""
     app.include_router(system.router)
     app.include_router(services.router)
     app.include_router(tickets.router)
     app.include_router(changes.router)
     app.include_router(audit.router)
+    app.include_router(actions.router)
     app.include_router(admin.router)
     app.include_router(service_proxy.router)
     app.include_router(webhooks.router)

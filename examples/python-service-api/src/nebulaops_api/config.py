@@ -24,6 +24,19 @@ def _parse_int(raw: str | None, default: int) -> int:
         raise ValueError(f"环境变量端口号无效：{raw!r}") from exc
 
 
+def _parse_non_negative_int(raw: str | None, default: int) -> int:
+    """安全解析非负整型配置（支持设置为 0 用于立即过期测试）。"""
+    if raw is None or not raw.strip():
+        return default
+    try:
+        parsed = int(raw.strip())
+    except ValueError as exc:
+        raise ValueError(f"环境变量非负整数配置无效：{raw!r}") from exc
+    if parsed < 0:
+        raise ValueError(f"环境变量配置不能为负数：{raw!r}")
+    return parsed
+
+
 def _parse_positive_float(raw: str | None, default: float) -> float:
     """安全解析正浮点超时配置，避免非法或非正数阻塞流式通道。"""
     if raw is None or not raw.strip():
@@ -61,6 +74,7 @@ class ApiSettings:
     dify_doc_pipeline_api_key: str = ""
     bff_client_token: str = ""
     webhook_secret: str = ""
+    action_token_ttl_seconds: int = 600
     cors_origins: tuple[str, ...] = ("http://127.0.0.1:5174", "http://localhost:5174")
     dify_proxy_timeout_seconds: float = 120.0
 
@@ -110,6 +124,10 @@ class ApiSettings:
             dify_doc_pipeline_api_key=os.getenv("DIFY_DOC_PIPELINE_API_KEY", "").strip(),
             bff_client_token=os.getenv("NEBULAOPS_BFF_CLIENT_TOKEN", "").strip(),
             webhook_secret=os.getenv("NEBULAOPS_WEBHOOK_SECRET", "").strip(),
+            action_token_ttl_seconds=_parse_non_negative_int(
+                os.getenv("NEBULAOPS_ACTION_TOKEN_TTL_SECONDS"),
+                600,
+            ),
             cors_origins=_parse_csv_tuple(os.getenv("NEBULAOPS_CORS_ORIGINS"), default_origins),
             dify_proxy_timeout_seconds=_parse_positive_float(
                 os.getenv("DIFY_PROXY_TIMEOUT_SECONDS"),

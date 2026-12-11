@@ -18,6 +18,9 @@ from pydantic import BaseModel, Field
 ServiceHealthLevel = Literal["healthy", "degraded", "maintenance"]
 TicketSeverity = Literal["low", "medium", "high", "critical"]
 TicketStatus = Literal["open", "investigating", "resolved"]
+ServiceActionType = Literal["scale_quota", "toggle_maintenance", "escalate_incident"]
+AuditOperationOutcome = Literal["prepared", "blocked", "executed"]
+ActionRiskLevel = Literal["low", "medium", "high", "critical"]
 
 
 class HealthProbeResponse(BaseModel):
@@ -211,3 +214,122 @@ class WebhookCallbackListResponse(BaseModel):
 
     total: int = Field(..., ge=0)
     items: list[WebhookCallbackRecord] = Field(default_factory=list)
+
+
+class PrepareServiceActionRequest(BaseModel):
+    """两阶段受控写操作第一阶段（预检提案）平坦请求体。"""
+
+    service_name: str = Field(
+        ...,
+        min_length=2,
+        max_length=64,
+        description="目标 NebulaOps 服务名，例如 gpu-scheduler、inference-gateway、vector-db、billing-core",
+    )
+    action_type: ServiceActionType = Field(
+        ...,
+        description="受控写操作类型：scale_quota（配额扩容）/ toggle_maintenance（维护状态切换）/ escalate_incident（事件升级）",
+    )
+    target_value: str = Field(
+        ...,
+        min_length=1,
+        max_length=128,
+        description="变更目标参数值，例如 '+20%'、'maintenance'、'healthy' 或 'critical'",
+    )
+    reason: str = Field(
+        ...,
+        min_length=4,
+        max_length=500,
+        description="发起该变更的故障排障依据或业务理由",
+    )
+    requester: str = Field(
+        default="nebulaops-agent",
+        min_length=1,
+        max_length=64,
+        description="发起预检的操作人或智能体标识",
+    )
+
+
+class PrepareServiceActionResponse(BaseModel):
+    """预检生成的受控变更草案、风险评估与一次性 confirm_token。"""
+
+    proposal_id: str = Field(..., description="变更草案编号，如 PRP-2026-0001")
+    confirm_token: str = Field(..., description="一次性短期确认令牌，仅用于用户明确确认后的 executeServiceAction")
+    token_preview: str = Field(..., description="脱敏令牌摘要（审计可见）")
+    expires_at: str = Field(..., description="令牌过期 UTC ISO-8601 时间戳")
+    service_name: str = Field(..., description="目标 NebulaOps 服务名")
+    action_type: ServiceActionType = Field(..., description="受控写操作类型")
+    target_value: str = Field(..., description="变更目标参数值")
+    frozen: bool = Field(..., description="目标服务当前是否处于变更冻结窗口")
+    policy_level: str = Field(..., description="变更策略窗口等级")
+    risk_level: ActionRiskLevel = Field(..., description="变更风险等级：low / medium / high / critical")
+    risk_summary: str = Field(..., description="面向操作员展示的风险影响与冻结提示摘要")
+    requires_confirmation: bool = Field(default=True, description="是否必须经用户显式二次确认")
+    confirmation_prompt: str = Field(..., description="标准二次确认引导提示")
+
+
+class ExecuteServiceActionRequest(BaseModel):
+    """两阶段受控写操作第二阶段（携令牌执行）平坦请求体。"""
+
+    service_name: str = Field(
+        ...,
+        min_length=2,
+        max_length=64,
+        description="待执行写操作的目标服务名（必须与预检一致）",
+    )
+    action_type: ServiceActionType = Field(
+        ...,
+        description="待执行的写操作类型（必须与预检一致）：scale_quota / toggle_maintenance / escalate_incident",
+    )
+    target_value: str = Field(
+        ...,
+        min_length=1,
+        max_length=128,
+        description="待执行的目标变更参数值（必须与预检一致）",
+    )
+    confirm_token: str = Field(
+        default="",
+        max_length=256,
+        description="由 prepareServiceAction 签发的一次性确认令牌；缺省或篡改将被服务端拦截并记入 blocked 审计",
+    )
+    requester: str = Field(
+        default="nebulaops-agent",
+        min_length=1,
+        max_length=64,
+        description="确认执行操作的主体标识",
+    )
+
+
+class ExecuteServiceActionResponse(BaseModel):
+    """受控写操作确认执行成功回执。"""
+
+    executed: bool = Field(default=True, description="是否已完成状态变更")
+    audit_id: str = Field(..., description="关联的不可变审计事件编号")
+    proposal_id: str = Field(..., description="已原子消费的预检草案编号")
+    service_name: str = Field(..., description="目标服务名")
+    action_type: ServiceActionType = Field(..., description="已执行操作类型")
+    target_value: str = Field(..., description="已应用变更目标值")
+    token_preview: str = Field(..., description="已消费令牌脱敏摘要")
+    effect_summary: str = Field(..., description="实际落地状态变更结果摘要")
+    executed_at: str = Field(..., description="执行完成 UTC ISO-8601 时间戳")
+
+
+class OperationAuditRecord(BaseModel):
+    """不可变受控写操作审计事件条目（令牌字段仅保留脱敏摘要）。"""
+
+    audit_id: str = Field(..., description="审计流水编号，如 OPA-2026-0001")
+    proposal_id: str = Field(..., description="关联草案编号或拦截标记")
+    service_name: str = Field(..., description="关联服务名")
+    action_type: str = Field(..., description="操作类型")
+    target_value: str = Field(..., description="操作目标值")
+    outcome: AuditOperationOutcome = Field(..., description="审计结论：prepared / blocked / executed")
+    token_preview: str = Field(..., description="令牌脱敏摘要，严禁暴露明文令牌")
+    requester: str = Field(..., description="请求主体")
+    detail: str = Field(..., description="预检结论、拦截原因或落地变更详情")
+    timestamp_utc: str = Field(..., description="记录写入 UTC ISO-8601 时间戳")
+
+
+class OperationAuditListResponse(BaseModel):
+    """受控写操作不可变审计流水列表响应（无匹配时返回 []）。"""
+
+    total: int = Field(..., ge=0, description="匹配的审计事件总数")
+    items: list[OperationAuditRecord] = Field(default_factory=list, description="审计事件明细列表")

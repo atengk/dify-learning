@@ -335,6 +335,198 @@
           }
         ]
       }
+    },
+    "/api/v1/actions/prepare": {
+      "post": {
+        "tags": [
+          "GuardedActions"
+        ],
+        "summary": "预检受控写操作并签发一次性确认令牌",
+        "description": "受控写操作第一阶段：结合变更冻结窗口评估影响风险，生成变更草案、risk_summary 与短期一次性 confirm_token，并记入 prepared 审计日志。在拿到用户显式确认前严禁调用 executeServiceAction。",
+        "operationId": "prepareServiceAction",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PrepareServiceActionRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PrepareServiceActionResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "NebulaCustomHeaderAuth": []
+          },
+          {
+            "NebulaBearerAuth": []
+          }
+        ]
+      }
+    },
+    "/api/v1/actions/execute": {
+      "post": {
+        "tags": [
+          "GuardedActions"
+        ],
+        "summary": "凭一次性 confirm_token 执行已确认的服务变更",
+        "description": "受控写操作第二阶段：严格校验 confirm_token 存在性、未过期、未消费及目标参数一致性。跳过预检、令牌失效、参数篡改或重复提交均强制返回 403/409 并落盘 blocked 审计；校验通过则原子消费令牌执行状态变更并写入 executed 审计。",
+        "operationId": "executeServiceAction",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ExecuteServiceActionRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExecuteServiceActionResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "NebulaCustomHeaderAuth": []
+          },
+          {
+            "NebulaBearerAuth": []
+          }
+        ]
+      }
+    },
+    "/api/v1/audit/operations": {
+      "get": {
+        "tags": [
+          "Audit"
+        ],
+        "summary": "检索受控写操作不可变审计日志",
+        "description": "按可选服务名、结果状态（prepared / blocked / executed）与操作类型倒序检索受控操作审计流水；令牌字段仅展示脱敏摘要，无匹配时返回空数组 []。",
+        "operationId": "listAuditLogs",
+        "security": [
+          {
+            "NebulaCustomHeaderAuth": []
+          },
+          {
+            "NebulaBearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "service_name",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "description": "按 NebulaOps 服务名过滤（留空返回全部）",
+              "default": "",
+              "title": "Service Name"
+            },
+            "description": "按 NebulaOps 服务名过滤（留空返回全部）"
+          },
+          {
+            "name": "outcome",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "description": "按审计结果过滤：prepared / blocked / executed（留空返回全部）",
+              "default": "",
+              "title": "Outcome"
+            },
+            "description": "按审计结果过滤：prepared / blocked / executed（留空返回全部）"
+          },
+          {
+            "name": "action_type",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "description": "按受控动作类型过滤：scale_quota / toggle_maintenance / escalate_incident（留空返回全部）",
+              "default": "",
+              "title": "Action Type"
+            },
+            "description": "按受控动作类型过滤：scale_quota / toggle_maintenance / escalate_incident（留空返回全部）"
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 1,
+              "description": "最大返回审计条数（1~100，默认 20）",
+              "default": 20,
+              "title": "Limit"
+            },
+            "description": "最大返回审计条数（1~100，默认 20）"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OperationAuditListResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -448,6 +640,125 @@
         "title": "CreateTicketRequest",
         "description": "创建运维工单请求载荷。"
       },
+      "ExecuteServiceActionRequest": {
+        "properties": {
+          "service_name": {
+            "type": "string",
+            "maxLength": 64,
+            "minLength": 2,
+            "title": "Service Name",
+            "description": "待执行写操作的目标服务名（必须与预检一致）"
+          },
+          "action_type": {
+            "type": "string",
+            "enum": [
+              "scale_quota",
+              "toggle_maintenance",
+              "escalate_incident"
+            ],
+            "title": "Action Type",
+            "description": "待执行的写操作类型（必须与预检一致）：scale_quota / toggle_maintenance / escalate_incident"
+          },
+          "target_value": {
+            "type": "string",
+            "maxLength": 128,
+            "minLength": 1,
+            "title": "Target Value",
+            "description": "待执行的目标变更参数值（必须与预检一致）"
+          },
+          "confirm_token": {
+            "type": "string",
+            "maxLength": 256,
+            "title": "Confirm Token",
+            "description": "由 prepareServiceAction 签发的一次性确认令牌；缺省或篡改将被服务端拦截并记入 blocked 审计",
+            "default": ""
+          },
+          "requester": {
+            "type": "string",
+            "maxLength": 64,
+            "minLength": 1,
+            "title": "Requester",
+            "description": "确认执行操作的主体标识",
+            "default": "nebulaops-agent"
+          }
+        },
+        "type": "object",
+        "required": [
+          "service_name",
+          "action_type",
+          "target_value"
+        ],
+        "title": "ExecuteServiceActionRequest",
+        "description": "两阶段受控写操作第二阶段（携令牌执行）平坦请求体。"
+      },
+      "ExecuteServiceActionResponse": {
+        "properties": {
+          "executed": {
+            "type": "boolean",
+            "title": "Executed",
+            "description": "是否已完成状态变更",
+            "default": true
+          },
+          "audit_id": {
+            "type": "string",
+            "title": "Audit Id",
+            "description": "关联的不可变审计事件编号"
+          },
+          "proposal_id": {
+            "type": "string",
+            "title": "Proposal Id",
+            "description": "已原子消费的预检草案编号"
+          },
+          "service_name": {
+            "type": "string",
+            "title": "Service Name",
+            "description": "目标服务名"
+          },
+          "action_type": {
+            "type": "string",
+            "enum": [
+              "scale_quota",
+              "toggle_maintenance",
+              "escalate_incident"
+            ],
+            "title": "Action Type",
+            "description": "已执行操作类型"
+          },
+          "target_value": {
+            "type": "string",
+            "title": "Target Value",
+            "description": "已应用变更目标值"
+          },
+          "token_preview": {
+            "type": "string",
+            "title": "Token Preview",
+            "description": "已消费令牌脱敏摘要"
+          },
+          "effect_summary": {
+            "type": "string",
+            "title": "Effect Summary",
+            "description": "实际落地状态变更结果摘要"
+          },
+          "executed_at": {
+            "type": "string",
+            "title": "Executed At",
+            "description": "执行完成 UTC ISO-8601 时间戳"
+          }
+        },
+        "type": "object",
+        "required": [
+          "audit_id",
+          "proposal_id",
+          "service_name",
+          "action_type",
+          "target_value",
+          "token_preview",
+          "effect_summary",
+          "executed_at"
+        ],
+        "title": "ExecuteServiceActionResponse",
+        "description": "受控写操作确认执行成功回执。"
+      },
       "HTTPValidationError": {
         "properties": {
           "detail": {
@@ -495,6 +806,104 @@
         ],
         "title": "HealthProbeResponse",
         "description": "免鉴权系统健康探针响应。"
+      },
+      "OperationAuditListResponse": {
+        "properties": {
+          "total": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Total",
+            "description": "匹配的审计事件总数"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/OperationAuditRecord"
+            },
+            "type": "array",
+            "title": "Items",
+            "description": "审计事件明细列表"
+          }
+        },
+        "type": "object",
+        "required": [
+          "total"
+        ],
+        "title": "OperationAuditListResponse",
+        "description": "受控写操作不可变审计流水列表响应（无匹配时返回 []）。"
+      },
+      "OperationAuditRecord": {
+        "properties": {
+          "audit_id": {
+            "type": "string",
+            "title": "Audit Id",
+            "description": "审计流水编号，如 OPA-2026-0001"
+          },
+          "proposal_id": {
+            "type": "string",
+            "title": "Proposal Id",
+            "description": "关联草案编号或拦截标记"
+          },
+          "service_name": {
+            "type": "string",
+            "title": "Service Name",
+            "description": "关联服务名"
+          },
+          "action_type": {
+            "type": "string",
+            "title": "Action Type",
+            "description": "操作类型"
+          },
+          "target_value": {
+            "type": "string",
+            "title": "Target Value",
+            "description": "操作目标值"
+          },
+          "outcome": {
+            "type": "string",
+            "enum": [
+              "prepared",
+              "blocked",
+              "executed"
+            ],
+            "title": "Outcome",
+            "description": "审计结论：prepared / blocked / executed"
+          },
+          "token_preview": {
+            "type": "string",
+            "title": "Token Preview",
+            "description": "令牌脱敏摘要，严禁暴露明文令牌"
+          },
+          "requester": {
+            "type": "string",
+            "title": "Requester",
+            "description": "请求主体"
+          },
+          "detail": {
+            "type": "string",
+            "title": "Detail",
+            "description": "预检结论、拦截原因或落地变更详情"
+          },
+          "timestamp_utc": {
+            "type": "string",
+            "title": "Timestamp Utc",
+            "description": "记录写入 UTC ISO-8601 时间戳"
+          }
+        },
+        "type": "object",
+        "required": [
+          "audit_id",
+          "proposal_id",
+          "service_name",
+          "action_type",
+          "target_value",
+          "outcome",
+          "token_preview",
+          "requester",
+          "detail",
+          "timestamp_utc"
+        ],
+        "title": "OperationAuditRecord",
+        "description": "不可变受控写操作审计事件条目（令牌字段仅保留脱敏摘要）。"
       },
       "OpsTicketRecord": {
         "properties": {
@@ -563,6 +972,156 @@
         ],
         "title": "OpsTicketRecord",
         "description": "运维工单明细记录。"
+      },
+      "PrepareServiceActionRequest": {
+        "properties": {
+          "service_name": {
+            "type": "string",
+            "maxLength": 64,
+            "minLength": 2,
+            "title": "Service Name",
+            "description": "目标 NebulaOps 服务名，例如 gpu-scheduler、inference-gateway、vector-db、billing-core"
+          },
+          "action_type": {
+            "type": "string",
+            "enum": [
+              "scale_quota",
+              "toggle_maintenance",
+              "escalate_incident"
+            ],
+            "title": "Action Type",
+            "description": "受控写操作类型：scale_quota（配额扩容）/ toggle_maintenance（维护状态切换）/ escalate_incident（事件升级）"
+          },
+          "target_value": {
+            "type": "string",
+            "maxLength": 128,
+            "minLength": 1,
+            "title": "Target Value",
+            "description": "变更目标参数值，例如 '+20%'、'maintenance'、'healthy' 或 'critical'"
+          },
+          "reason": {
+            "type": "string",
+            "maxLength": 500,
+            "minLength": 4,
+            "title": "Reason",
+            "description": "发起该变更的故障排障依据或业务理由"
+          },
+          "requester": {
+            "type": "string",
+            "maxLength": 64,
+            "minLength": 1,
+            "title": "Requester",
+            "description": "发起预检的操作人或智能体标识",
+            "default": "nebulaops-agent"
+          }
+        },
+        "type": "object",
+        "required": [
+          "service_name",
+          "action_type",
+          "target_value",
+          "reason"
+        ],
+        "title": "PrepareServiceActionRequest",
+        "description": "两阶段受控写操作第一阶段（预检提案）平坦请求体。"
+      },
+      "PrepareServiceActionResponse": {
+        "properties": {
+          "proposal_id": {
+            "type": "string",
+            "title": "Proposal Id",
+            "description": "变更草案编号，如 PRP-2026-0001"
+          },
+          "confirm_token": {
+            "type": "string",
+            "title": "Confirm Token",
+            "description": "一次性短期确认令牌，仅用于用户明确确认后的 executeServiceAction"
+          },
+          "token_preview": {
+            "type": "string",
+            "title": "Token Preview",
+            "description": "脱敏令牌摘要（审计可见）"
+          },
+          "expires_at": {
+            "type": "string",
+            "title": "Expires At",
+            "description": "令牌过期 UTC ISO-8601 时间戳"
+          },
+          "service_name": {
+            "type": "string",
+            "title": "Service Name",
+            "description": "目标 NebulaOps 服务名"
+          },
+          "action_type": {
+            "type": "string",
+            "enum": [
+              "scale_quota",
+              "toggle_maintenance",
+              "escalate_incident"
+            ],
+            "title": "Action Type",
+            "description": "受控写操作类型"
+          },
+          "target_value": {
+            "type": "string",
+            "title": "Target Value",
+            "description": "变更目标参数值"
+          },
+          "frozen": {
+            "type": "boolean",
+            "title": "Frozen",
+            "description": "目标服务当前是否处于变更冻结窗口"
+          },
+          "policy_level": {
+            "type": "string",
+            "title": "Policy Level",
+            "description": "变更策略窗口等级"
+          },
+          "risk_level": {
+            "type": "string",
+            "enum": [
+              "low",
+              "medium",
+              "high",
+              "critical"
+            ],
+            "title": "Risk Level",
+            "description": "变更风险等级：low / medium / high / critical"
+          },
+          "risk_summary": {
+            "type": "string",
+            "title": "Risk Summary",
+            "description": "面向操作员展示的风险影响与冻结提示摘要"
+          },
+          "requires_confirmation": {
+            "type": "boolean",
+            "title": "Requires Confirmation",
+            "description": "是否必须经用户显式二次确认",
+            "default": true
+          },
+          "confirmation_prompt": {
+            "type": "string",
+            "title": "Confirmation Prompt",
+            "description": "标准二次确认引导提示"
+          }
+        },
+        "type": "object",
+        "required": [
+          "proposal_id",
+          "confirm_token",
+          "token_preview",
+          "expires_at",
+          "service_name",
+          "action_type",
+          "target_value",
+          "frozen",
+          "policy_level",
+          "risk_level",
+          "risk_summary",
+          "confirmation_prompt"
+        ],
+        "title": "PrepareServiceActionResponse",
+        "description": "预检生成的受控变更草案、风险评估与一次性 confirm_token。"
       },
       "QueryAuthAuditEvent": {
         "properties": {
