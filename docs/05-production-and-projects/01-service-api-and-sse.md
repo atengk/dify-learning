@@ -5,7 +5,9 @@ order: 1
 prev:
   text: Stage 5 导读
   link: /05-production-and-projects/
-next: false
+next:
+  text: 平台生产运维：高可用加固与 Qdrant / pgvector 调优
+  link: /05-production-and-projects/03-production-ha-and-vector-tuning
 ---
 
 # Service API 与流式 SSE 后端集成实战
@@ -219,4 +221,4 @@ pnpm dev
 
 ---
 
-> 后续工单将进入 **平台生产运维：高可用加固与 Qdrant / pgvector 调优**（本阶段暂置第 2 篇 Langfuse 可观测专题，待独立观测环境就绪后补充），深入自部署集群的高可用改造与向量存储调优实测。
+> 下一篇请继续阅读 [第 3 篇：平台生产运维：高可用加固与 Qdrant / pgvector 调优](./03-production-ha-and-vector-tuning.md)（本阶段暂置第 2 篇 Langfuse 可观测专题，待独立观测环境就绪后补充），深入自部署集群的高可用改造与向量存储调优实测。
