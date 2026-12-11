@@ -1,0 +1,122 @@
+# =============================================================================
+# Dify Community v1.20.0 生产环境 Docker Compose 叠加文件
+#
+# 用法示例（在官方 docker/ 目录下执行）：
+#   cp docker-compose.prod-override.yml /opt/dify/docker/
+#   cp .env.prod.example /opt/dify/docker/.env.prod
+#   docker compose -f docker-compose.yaml -f docker-compose.prod-override.yml \
+#     --env-file .env.prod config --quiet
+#
+# @author Ateng
+# @since 2026-12-11
+# =============================================================================
+
+services:
+  # ---------------------------------------------------------------------------
+  # 1. 解耦内置 Redis：通过 profiles 门控，使外部托管 Redis / Sentinel 可彻底关闭内置容器
+  # （官方 docker-compose.yaml 中 db_postgres 已有 profiles: ["postgresql"]，但 redis 默认无 profile）
+  # ---------------------------------------------------------------------------
+  redis:
+    profiles:
+      - internal-redis
+
+  # 将官方 7 个强依赖 redis 的核心服务改为 required: false，配合外部 REDIS_* 环境变量使用
+  api:
+    depends_on:
+      redis:
+        condition: service_started
+        required: false
+    stop_grace_period: 60s
+
+  api_websocket:
+    profiles:
+      - collaboration
+    depends_on:
+      redis:
+        condition: service_started
+        required: false
+    stop_grace_period: 60s
+
+  worker:
+    depends_on:
+      redis:
+        condition: service_started
+        required: false
+    stop_grace_period: 120s
+
+  worker_external_agents:
+    profiles:
+      - external-agents
+    depends_on:
+      redis:
+        condition: service_started
+        required: false
+    stop_grace_period: 120s
+
+  worker_knowledge_fs_upgrade:
+    profiles:
+      - knowledge-fs
+    depends_on:
+      redis:
+        condition: service_started
+        required: false
+    stop_grace_period: 120s
+
+  worker_beat:
+    depends_on:
+      redis:
+        condition: service_started
+        required: false
+
+  agent_backend:
+    depends_on:
+      redis:
+        condition: service_started
+        required: false
+
+  # ---------------------------------------------------------------------------
+  # 2. 沙箱网络与文件句柄加固示例
+  # 注意：Dify 1.20.0 内置 dify-sandbox:0.2.15 需保持 SANDBOX_ENABLE_NETWORK=true
+  #（关闭网络会导致 Python 请求在 epoll_pwait 报错），外呼隔离完全依靠 ssrf_proxy 网络边界实现
+  # ---------------------------------------------------------------------------
+  sandbox:
+    deploy:
+      resources:
+        limits:
+          memory: 1G
+          cpus: "1.0"
+
+  # ---------------------------------------------------------------------------
+  # 3. 向量数据库节点资源配额与日志轮转基线（启用 qdrant 或 pgvector profile 时生效）
+  # ---------------------------------------------------------------------------
+  qdrant:
+    profiles:
+      - qdrant
+    deploy:
+      resources:
+        limits:
+          memory: 8G
+          cpus: "4.0"
+
+  pgvector:
+    profiles:
+      - pgvector
+    command:
+      - postgres
+      - -c
+      - max_connections=${PGVECTOR_SERVER_MAX_CONNECTIONS:-200}
+      - -c
+      - shared_buffers=${PGVECTOR_SHARED_BUFFERS:-1GB}
+      - -c
+      - work_mem=${PGVECTOR_WORK_MEM:-16MB}
+      - -c
+      - maintenance_work_mem=${PGVECTOR_MAINTENANCE_WORK_MEM:-512MB}
+      - -c
+      - effective_cache_size=${PGVECTOR_EFFECTIVE_CACHE_SIZE:-3GB}
+      - -c
+      - jit=${PGVECTOR_JIT:-off}
+    deploy:
+      resources:
+        limits:
+          memory: 6G
+          cpus: "4.0"
