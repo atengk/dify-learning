@@ -9,7 +9,7 @@ next:
 # Dify Learning 架构与五阶段课程规划蓝图
 
 > [!NOTE]
-> 本文档沉淀了本项目通过多轮架构对齐后敲定的完整工程规划与课程设计蓝图，对应仓库级规范已同步固化至根目录 `AGENTS.md`、`CONTEXT.md` 及 `docs/adr/` 决策记录（`0001` ~ `0004`）。
+> 本文档沉淀了本项目通过多轮架构对齐后敲定的完整工程规划与课程设计蓝图，对应仓库级规范已同步固化至根目录 `AGENTS.md`、`CONTEXT.md` 及 `docs/adr/` 决策记录（`0001` ~ `0005`）。
 
 ---
 
@@ -54,7 +54,7 @@ dify-learning/
 │   ├── python-mcp-server/                # Python 自定义 MCP Server 实战示例
 │   ├── ts-chatflow-web/                  # Vite + 原生 TypeScript 流式 SSE 对话与工作流集成示例
 │   ├── dify-cicd-ops/                    # 生产 HA Compose 模板、灾备恢复、difyctl CI/CD 脚本与 Workspace Skill 资产
-│   └── project-kb-support/               # 综合项目级配套服务代码
+│   └── project-kb-support/               # Stage 5 业务级智能客服 BFF 网关、限流鉴权与人工坐席转接工作台
 ├── CONTEXT.md                            # 领域模型与统一词汇表
 └── AGENTS.md                             # 项目级开发、验证与脱敏规则
 ```
@@ -180,5 +180,11 @@ flowchart TD
      3）**Slice 3（`05-03` 运维与向量调优）**：在 `local-vm` 依次切至 Qdrant 与 pgvector 对临时基准库采集索引元数据与查询延迟后彻底清理并恢复 `weaviate,postgresql,collaboration`，完成外部 PG（卸载 `postgresql` Profile）/ 外部 Redis（`docker-compose.override.yaml` 解除强依赖）/ Nginx TLS 与 `proxy_buffering off` 无损验证，落地 `examples/dify-cicd-ops/compose/` 与 `05-production-and-projects/03-production-ha-and-vector-tuning.md`；
      4）**Slice 4（`dify-cicd-ops` 脚本与实机灾备/CI/CD 底座）**：完善 `examples/dify-cicd-ops/`（`backup/`、`cicd/`、`skills/nebulaops-incident-triage/`），实测 `dify` / `dify_plugin` 备份并恢复至临时隔离 `postgres:15-alpine` 容器校验完整性、核验 `dify-env-sync.py` 升级预检，跑通 `difyctl` DSL 迁移与 Workspace Skill `v1 -> v2 -> 回滚` 及 `--draft-hash` 冲突测试；
      5）**Slice 5（`05-04` 教程与 `Phase C4` 收口）**：交付 `05-production-and-projects/04-upgrade-backup-and-cicd.md`，刷新 `05-production-and-projects/index.md` 状态徽标与跨篇 `prev`/`next` 链（跳过暂置 `05-02`），通过 `pnpm typecheck && pnpm build` 验收。
-   - **`Phase C5`（Stage 5 下半程 · 三大企业级项目实战 `05`~`07`，预计 6 切片）**：
-     将智能客服系统（含 `examples/project-kb-support/`）、长文档解析流水线与企业内部业务助手智能体分别拆为「配套服务 + DSL 实跑联调」与「端到端图文教程 + 阶段闭环」双切片，归档 `dsl/05-projects/` 并完成全站终验。
+   - **`Phase C5`（Stage 5 下半程 · 三大企业级项目实战 `05`~`07`，6 切片）**：
+     依据 [ADR-0005](../adr/0005-phase-c5-project-boundaries-and-guardrails.md) 锁定工程边界与全通道护栏策略，继续维持 `05-02`（Langfuse）策略性暂置，全阶段联调沿用 `local-vm` `ssrf_proxy` `/32` 精准白名单并于每项验收后安全复原，按以下 **6 个垂直切片**串行交付与终验闭环：
+     1）**Slice 1（`05-05` 客服底座与 Chatflow 联调）**：新建 `examples/project-kb-support/`（`uv` + FastAPI `:8082` + 嵌入式双栏静态工作台，提供访客鉴权、滑动窗口限流 `429`、SSE 流式转发、`POST /api/handoff/tickets` 转接回调、坐席队列与人工接管互斥状态机——工单 `open`/`claimed` 期间暂停 AI 转发，结单 `resolved` 后恢复 AI）；在工作区创建并实测 `dify-learning-s5-kb-support`（复用 `rag-corpus` 隔离知识库 + 原生 `keywords` 双向 `Content Moderation` + `Question Classifier` 路由 + 会话变量 `handoff_ticket_id` 防重转接 + `Fail Branch` 兜底），归档脱敏 YAML 至 `dsl/05-projects/05-kb-support-chatflow.yml`；
+     2）**Slice 2（`05-05` 客服教程与截图）**：基于 Slice 1 实跑记录与脱敏截图（控制台 Chatflow 画布/敏感词配置、`project-kb-support` 双栏转接与坐席接管视图）交付 `docs/05-production-and-projects/05-enterprise-kb-customer-support.md`；
+     3）**Slice 3（`05-06` 长文档流水线与 `webhooks` 底座）**：在 `examples/python-service-api/` 增量挂载 `webhooks` Router（`include_in_schema=False`，提供 `POST /webhooks/v1/dify-doc-callback`、`X-Nebula-Webhook-Secret` / `X-Nebula-Signature` 验签、`workflow_run_id` 幂等去重、`?simulate_error=503` 降级演练与 `GET /webhooks/v1/callbacks`），并在 `examples/python-service-api/fixtures/` 随仓提供静态脱敏长文档夹具（`.md` + 预生成 `.pdf`）与一键触发脚本 `run-doc-pipeline`；构建并实测 `dify-learning-s5-doc-pipeline`（`Start` → `Document Extractor` → `Code` 分片 → `Iteration` 并行 `qwen3.8-flash` 结构化提取 + 单片容错 → `qwen4-max` 全局报告 → `HTTP Request` Webhook 回调与 `Fail Branch` 降级），归档 `dsl/05-projects/06-long-doc-extraction-workflow.yml`；
+     4）**Slice 4（`05-06` 长文档教程与截图）**：基于 Slice 3 实跑日志与失败重试/降级截图交付 `docs/05-production-and-projects/06-long-document-extraction-pipeline.md`；
+     5）**Slice 5（`05-07` 受控写操作/审计与业务助手联调）**：在 `examples/python-service-api/` 增量扩展 3 个 OpenAPI 3.1 Operation（`prepareServiceAction`、`executeServiceAction`、`listAuditLogs`，刷新 `nebulaops-openapi.json` 并保持 Stage 4 既有接口/单测兼容），复用 `examples/python-mcp-server/` 3 个只读诊断工具；构建并实测 `dify-learning-s5-biz-assistant`（Chatflow `Agent` 节点 + `MemoryConfig` + `qwen4-max` + 两阶段 `confirm_token` 后端强校验拦截/放行 + 不可变审计流水），归档 `dsl/05-projects/07-business-assistant-chatflow.yml`；
+     6）**Slice 6（`05-07` 业务助手教程与全站收口）**：交付 `docs/05-production-and-projects/07-internal-business-assistant-agent.md`（含与原生 `Human Input` 节点的适用边界对比），接续 `05-04` ↔ `05-05` ↔ `05-06` ↔ `05-07` 跨篇 `prev`/`next` 翻页链，刷新 `docs/05-production-and-projects/index.md` 与 [快速起步与学习路线](./getting-started.md) 状态，完成 `local-vm` `ssrf_proxy` 安全复原、全仓脱敏检查及 `pnpm typecheck && pnpm build` 终验闭环。
