@@ -7,6 +7,7 @@ NebulaOps 双鉴权（Header 双兼容 + Query 参数）依赖注入校验模块
 
 from __future__ import annotations
 
+import hashlib
 import hmac
 from fastapi import HTTPException, Request, Security, status
 from fastapi.security import APIKeyHeader, APIKeyQuery, HTTPAuthorizationCredentials, HTTPBearer
@@ -181,4 +182,105 @@ def verify_bff_client_auth(
     raise HTTPException(
         status_code=status.HTTP_401_UNAUTHORIZED,
         detail="缺少 BFF 客户端鉴权凭据（请提供 X-BFF-Token 或 Authorization: Bearer）",
+    )
+
+
+def _require_webhook_secret(request: Request) -> str:
+    """确保服务端已显式配置非空 NEBULAOPS_WEBHOOK_SECRET（fail-closed 503）。"""
+    settings = _get_settings(request)
+    secret = settings.webhook_secret.strip()
+    if not secret:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="服务端未配置 NEBULAOPS_WEBHOOK_SECRET，拒绝开放无签名校验的 Webhook 路由",
+        )
+    return secret
+
+
+def verify_webhook_signature_or_secret(request: Request, raw_body: bytes) -> str:
+    """
+    校验来自 Dify 工作流 HTTP Request 节点的 Webhook 回调鉴权。
+
+    支持两种标准机制：
+    - `X-Nebula-Signature: sha256=<HMAC_HEX>`：基于请求原始字节与共享密钥校验 HMAC-SHA256；
+    - `X-Nebula-Webhook-Secret` 或 `Authorization: Bearer`：校验共享密钥；
+    若请求同时附带 `X-Nebula-Signature` 与密钥头，两者均须通过校验。
+    """
+    expected_secret = _require_webhook_secret(request)
+
+    sig_header = request.headers.get("X-Nebula-Signature")
+    secret_header = request.headers.get("X-Nebula-Webhook-Secret")
+    raw_auth = request.headers.get("Authorization")
+
+    if sig_header is not None:
+        sig_val = sig_header.strip()
+        if not sig_val.startswith("sha256=") or len(sig_val) <= 7:
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail="X-Nebula-Signature 格式非法，须为 sha256=<hex>",
+            )
+        expected_sig = (
+            "sha256="
+            + hmac.new(expected_secret.encode("utf-8"), raw_body, hashlib.sha256).hexdigest()
+        )
+        if not _tokens_match(sig_val.lower(), expected_sig.lower()):
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail="Webhook HMAC-SHA256 签名校验失败",
+            )
+        if secret_header is not None and not _tokens_match(secret_header.strip(), expected_secret):
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail="X-Nebula-Webhook-Secret 共享密钥无效",
+            )
+        return "hmac_sha256"
+
+    if secret_header is not None:
+        candidate = secret_header.strip()
+        if not candidate:
+            raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Webhook 密钥头不能为空")
+        if _tokens_match(candidate, expected_secret):
+            return "webhook_secret"
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="X-Nebula-Webhook-Secret 共享密钥无效")
+
+    if raw_auth is not None:
+        parts = raw_auth.strip().split(" ", 1)
+        if len(parts) != 2 or parts[0].lower() != "bearer" or not parts[1].strip():
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail="不支持的 Authorization 鉴权方案，请使用 Bearer",
+            )
+        if _tokens_match(parts[1].strip(), expected_secret):
+            return "bearer"
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Webhook Bearer 密钥无效")
+
+    raise HTTPException(
+        status_code=status.HTTP_401_UNAUTHORIZED,
+        detail="缺少 Webhook 鉴权凭据（请提供 X-Nebula-Signature 或 X-Nebula-Webhook-Secret）",
+    )
+
+
+def verify_webhook_query_auth(request: Request) -> str:
+    """校验查询 /webhooks/v1/callbacks 的管理凭据（支持 Webhook Secret 或 Bearer）。"""
+    expected_secret = _require_webhook_secret(request)
+    secret_header = request.headers.get("X-Nebula-Webhook-Secret")
+    if secret_header is not None:
+        if not secret_header.strip():
+            raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Webhook 查询密钥不能为空")
+        if _tokens_match(secret_header.strip(), expected_secret):
+            return "webhook_secret"
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="X-Nebula-Webhook-Secret 无效")
+
+    raw_auth = request.headers.get("Authorization")
+    if raw_auth is not None:
+        parts = raw_auth.strip().split(" ", 1)
+        if len(parts) != 2 or parts[0].lower() != "bearer" or not parts[1].strip():
+            raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="不支持的 Authorization 方案")
+        if _tokens_match(parts[1].strip(), expected_secret):
+            return "bearer"
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Bearer 访问密钥无效")
+
+    raise HTTPException(
+        status_code=status.HTTP_401_UNAUTHORIZED,
+        detail="缺少 Webhook 查询凭据（请提供 X-Nebula-Webhook-Secret 或 Authorization: Bearer）",
     )

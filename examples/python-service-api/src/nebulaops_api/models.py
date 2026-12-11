@@ -164,3 +164,50 @@ class BffWorkflowRunRequest(BaseModel):
         description="响应模式：streaming（SSE 节点流）或 blocking（阻塞 JSON）",
     )
     user: str = Field(default="nebulaops-web-demo", min_length=1, max_length=128, description="终端用户标识")
+
+
+class DocCallbackPayload(BaseModel):
+    """Phase C5（05-06）长文档解析流水线推送至异步 Webhook 的结构化结果载荷。"""
+
+    workflow_run_id: str = Field(..., min_length=1, max_length=128, description="Dify 工作流运行 ID（幂等去重键）")
+    task_id: str = Field(default="", max_length=128, description="可选运行任务标识")
+    document_name: str = Field(default="nebulaops-q4-ops-sla-review", max_length=255, description="源文档名称")
+    status: Literal["succeeded", "partial_success", "failed"] = Field(
+        default="succeeded",
+        description="提取任务汇总状态",
+    )
+    total_chunks: int = Field(default=0, ge=0, description="文档切片总数")
+    failed_chunks: int = Field(default=0, ge=0, description="并行迭代中失败或降级切片数")
+    report_summary: str = Field(default="", max_length=4000, description="全局提取总结文本")
+    structured_report: dict[str, Any] = Field(default_factory=dict, description="全局结构化 JSON 报告体")
+
+
+class WebhookCallbackRecord(BaseModel):
+    """已落盘的异步 Webhook 回调审计与结果记录。"""
+
+    callback_id: str
+    workflow_run_id: str
+    task_id: str
+    document_name: str
+    auth_mode: str
+    status: Literal["succeeded", "partial_success", "failed"]
+    total_chunks: int
+    failed_chunks: int
+    report_summary: str
+    structured_report: dict[str, Any] = Field(default_factory=dict)
+    received_at: str
+
+
+class WebhookCallbackAck(BaseModel):
+    """Webhook 异步回调接收回执（支持幂等标识）。"""
+
+    accepted: bool = True
+    deduplicated: bool = False
+    callback: WebhookCallbackRecord
+
+
+class WebhookCallbackListResponse(BaseModel):
+    """Webhook 回调历史查询响应（空记录时返回 []）。"""
+
+    total: int = Field(..., ge=0)
+    items: list[WebhookCallbackRecord] = Field(default_factory=list)

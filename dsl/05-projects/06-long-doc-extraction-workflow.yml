@@ -1,0 +1,833 @@
+app:
+  description: Dify Learning Stage 5 项目二（05-06）自动化长文档解析与结构化提取工作流：支持文档抽取、章节滑窗切片、3路并行迭代提取与局部容错、qwen4-max
+    全局 JSON 合成及带 HMAC-SHA256 签名与 Fail Branch 降级的异步 Webhook 回调。
+  icon: 📄
+  icon_background: '#EFF4FF'
+  icon_type: emoji
+  mode: workflow
+  name: dify-learning-s5-doc-pipeline
+  use_icon_as_answer_icon: false
+dependencies:
+- current_identifier: null
+  type: marketplace
+  value:
+    marketplace_plugin_unique_identifier: langgenius/tongyi:0.2.32@94075e6b5c308b9d22de4e2aea82182f219026ffea2f7622b98b992b60e86426
+    version: null
+kind: app
+site:
+  chat_color_theme: null
+  chat_color_theme_inverted: false
+  copyright: null
+  custom_disclaimer: ''
+  default_language: zh-Hans
+  description: null
+  icon: 📄
+  icon_background: '#EFF4FF'
+  icon_type: emoji
+  input_placeholder: null
+  privacy_policy: null
+  show_workflow_steps: true
+  title: dify-learning-s5-doc-pipeline
+  use_icon_as_answer_icon: false
+version: 0.7.0
+workflow:
+  conversation_variables: []
+  environment_variables:
+  - description: 业务后端异步 Webhook 回调接收地址
+    id: 17650600-0002-4000-8000-000000000001
+    name: doc_webhook_url
+    selector:
+    - env
+    - doc_webhook_url
+    value: https://your-service-api.example.com/webhooks/v1/dify-doc-callback
+    value_type: string
+  - description: Webhook HMAC-SHA256 签名与共享鉴权密钥（导出 DSL 时自动剥离为空字符串）
+    id: 17650600-0002-4000-8000-000000000002
+    name: doc_webhook_secret
+    selector:
+    - env
+    - doc_webhook_secret
+    value: ''
+    value_type: secret
+  features:
+    file_upload: {}
+    retriever_resource:
+      enabled: false
+    sensitive_word_avoidance:
+      enabled: false
+    text_to_speech:
+      enabled: false
+      language: ''
+      voice: ''
+  graph:
+    edges:
+    - data:
+        isInIteration: false
+        isInLoop: false
+        sourceType: start
+        targetType: document-extractor
+      id: e-start-extract
+      source: start_node
+      sourceHandle: source
+      target: doc_extract_node
+      targetHandle: target
+      type: custom
+      zIndex: 0
+    - data:
+        isInIteration: false
+        isInLoop: false
+        sourceType: document-extractor
+        targetType: code
+      id: e-extract-split
+      source: doc_extract_node
+      sourceHandle: source
+      target: split_chunks_node
+      targetHandle: target
+      type: custom
+      zIndex: 0
+    - data:
+        isInIteration: false
+        isInLoop: false
+        sourceType: code
+        targetType: iteration
+      id: e-split-iter
+      source: split_chunks_node
+      sourceHandle: source
+      target: iter_chunks_node
+      targetHandle: target
+      type: custom
+      zIndex: 0
+    - data:
+        isInIteration: true
+        isInLoop: false
+        iteration_id: iter_chunks_node
+        sourceType: iteration-start
+        targetType: code
+      id: e-iterstart-prep
+      source: iter_start
+      sourceHandle: source
+      target: iter_prep
+      targetHandle: target
+      type: custom
+      zIndex: 1002
+    - data:
+        isInIteration: true
+        isInLoop: false
+        iteration_id: iter_chunks_node
+        sourceType: code
+        targetType: llm
+      id: e-iterprep-llm
+      source: iter_prep
+      sourceHandle: source
+      target: iter_extract_llm
+      targetHandle: target
+      type: custom
+      zIndex: 1002
+    - data:
+        isInIteration: false
+        isInLoop: false
+        sourceType: iteration
+        targetType: code
+      id: e-iter-agg
+      source: iter_chunks_node
+      sourceHandle: source
+      target: aggregate_chunks_node
+      targetHandle: target
+      type: custom
+      zIndex: 0
+    - data:
+        isInIteration: false
+        isInLoop: false
+        sourceType: code
+        targetType: llm
+      id: e-agg-global
+      source: aggregate_chunks_node
+      sourceHandle: source
+      target: global_report_llm
+      targetHandle: target
+      type: custom
+      zIndex: 0
+    - data:
+        isInIteration: false
+        isInLoop: false
+        sourceType: llm
+        targetType: code
+      id: e-global-payload
+      source: global_report_llm
+      sourceHandle: source
+      target: build_webhook_payload
+      targetHandle: target
+      type: custom
+      zIndex: 0
+    - data:
+        isInIteration: false
+        isInLoop: false
+        sourceType: code
+        targetType: http-request
+      id: e-payload-http
+      source: build_webhook_payload
+      sourceHandle: source
+      target: webhook_http_node
+      targetHandle: target
+      type: custom
+      zIndex: 0
+    - data:
+        isInIteration: false
+        isInLoop: false
+        sourceType: http-request
+        targetType: code
+      id: e-http-ok
+      source: webhook_http_node
+      sourceHandle: source
+      target: webhook_ok_fmt
+      targetHandle: target
+      type: custom
+      zIndex: 0
+    - data:
+        isInIteration: false
+        isInLoop: false
+        sourceType: http-request
+        targetType: code
+      id: e-http-fail
+      source: webhook_http_node
+      sourceHandle: fail-branch
+      target: webhook_fail_fmt
+      targetHandle: target
+      type: custom
+      zIndex: 0
+    - data:
+        isInIteration: false
+        isInLoop: false
+        sourceType: code
+        targetType: variable-aggregator
+      id: e-ok-agg
+      source: webhook_ok_fmt
+      sourceHandle: source
+      target: delivery_status_agg
+      targetHandle: target
+      type: custom
+      zIndex: 0
+    - data:
+        isInIteration: false
+        isInLoop: false
+        sourceType: code
+        targetType: variable-aggregator
+      id: e-fail-agg
+      source: webhook_fail_fmt
+      sourceHandle: source
+      target: delivery_status_agg
+      targetHandle: target
+      type: custom
+      zIndex: 0
+    - data:
+        isInIteration: false
+        isInLoop: false
+        sourceType: variable-aggregator
+        targetType: end
+      id: e-agg-end
+      source: delivery_status_agg
+      sourceHandle: source
+      target: end_node
+      targetHandle: target
+      type: custom
+      zIndex: 0
+    nodes:
+    - data:
+        title: 开始
+        type: start
+        variables:
+        - allowed_file_extensions: []
+          allowed_file_types:
+          - document
+          allowed_file_upload_methods:
+          - local_file
+          - remote_url
+          default: null
+          description: 待解析抽取的长文档文件（支持 .md / .pdf / .txt / .docx）
+          hide: false
+          json_schema: null
+          label: 待解析长文档
+          max_length: null
+          options: []
+          required: true
+          type: file
+          variable: doc_file
+        - allowed_file_extensions: []
+          allowed_file_types: []
+          allowed_file_upload_methods: []
+          default: ''
+          description: 留空则读取环境变量 env.doc_webhook_url
+          hide: false
+          json_schema: null
+          label: 可选覆盖 Webhook 回调 URL
+          max_length: 500
+          options: []
+          required: false
+          type: text-input
+          variable: callback_url
+        - allowed_file_extensions: []
+          allowed_file_types: []
+          allowed_file_upload_methods: []
+          default: 'no'
+          description: 开启 yes 后在第 5 节边界片段注入迭代异常，验证 continue-on-error 局部容错
+          hide: false
+          json_schema: null
+          label: 迭代单片故障注入开关
+          max_length: null
+          options:
+          - 'no'
+          - 'yes'
+          required: true
+          type: select
+          variable: simulate_chunk_fail
+        - allowed_file_extensions: []
+          allowed_file_types: []
+          allowed_file_upload_methods: []
+          default: '0'
+          description: 设为 503 将向回调地址附加 ?simulate_error=503，触发 HTTP 重试与 Fail Branch
+            降级
+          hide: false
+          json_schema: null
+          label: Webhook 回调模拟状态码
+          max_length: null
+          options:
+          - '0'
+          - '503'
+          required: true
+          type: select
+          variable: simulate_webhook_error
+      id: start_node
+      position:
+        x: 40
+        y: 240
+      type: custom
+    - data:
+        is_array_file: false
+        title: 文档全文抽取 (Document Extractor)
+        type: document-extractor
+        variable_selector:
+        - start_node
+        - doc_file
+      id: doc_extract_node
+      position:
+        x: 320
+        y: 240
+      type: custom
+    - data:
+        code: "import re\n\ndef main(raw_text: str) -> dict:\n    text = (raw_text\
+          \ or \"\").replace(\"\\r\\n\", \"\\n\").strip()\n    lines = [ln.strip()\
+          \ for ln in text.splitlines() if ln.strip()]\n    doc_title = lines[0].lstrip(\"\
+          # \").strip() if lines else \"nebulaops-long-doc\"\n\n    # 优先按 Markdown\
+          \ 二级标题 \"## 第 N 节\" 或 PDF 抽取后的 \"第 N 节：\" 边界切分\n    parts = re.split(r\"\
+          (?=(?:^|\\n)(?:##\\s*)?第\\s*\\d+\\s*节[：:])\", text)\n    sections = [p.strip()\
+          \ for p in parts if p.strip() and len(p.strip()) > 60]\n\n    # 兜底：若文档不含标准章节标题，按约\
+          \ 2200 字符滑窗切分为 4~6 段\n    if len(sections) < 2:\n        window = max(1200,\
+          \ len(text) // 5 or 1200)\n        sections = [text[i : i + window].strip()\
+          \ for i in range(0, len(text), window) if text[i : i + window].strip()]\n\
+          \n    # 控制单批最大 6 个切片，保证演示并发可控且不过度耗时\n    if len(sections) > 6:\n       \
+          \ merged = sections[:5] + [\"\\n\\n\".join(sections[5:])]\n        sections\
+          \ = merged\n\n    return {\n        \"document_name\": doc_title[:120],\n\
+          \        \"doc_char_count\": len(text),\n        \"chunks\": sections,\n\
+          \        \"chunk_count\": len(sections),\n    }"
+        code_language: python3
+        outputs:
+          chunk_count:
+            children: null
+            type: number
+          chunks:
+            children: null
+            type: array[string]
+          doc_char_count:
+            children: null
+            type: number
+          document_name:
+            children: null
+            type: string
+        title: 长文按章节可控分片 (4~6 段)
+        type: code
+        variables:
+        - value_selector:
+          - doc_extract_node
+          - text
+          variable: raw_text
+      id: split_chunks_node
+      position:
+        x: 600
+        y: 240
+      type: custom
+    - data:
+        error_handle_mode: continue-on-error
+        flatten_output: true
+        height: 240
+        is_parallel: true
+        iterator_input_type: array[string]
+        iterator_selector:
+        - split_chunks_node
+        - chunks
+        output_selector:
+        - iter_extract_llm
+        - text
+        output_type: array[string]
+        parallel_nums: 3
+        start_node_id: iter_start
+        title: 并行分片结构化提取 (3 并发 + Continue-on-Error)
+        type: iteration
+        width: 660
+      height: 240
+      id: iter_chunks_node
+      position:
+        x: 900
+        y: 120
+      type: custom
+      width: 660
+      zIndex: 1
+    - data:
+        isInIteration: true
+        title: ''
+        type: iteration-start
+      draggable: false
+      height: 48
+      id: iter_start
+      parentId: iter_chunks_node
+      position:
+        x: 24
+        y: 95
+      selectable: false
+      type: custom-iteration-start
+      width: 44
+      zIndex: 1002
+    - data:
+        code: "def main(chunk_text: str, simulate_chunk_fail: str) -> dict:\n    txt\
+          \ = (chunk_text or \"\").strip()\n    if simulate_chunk_fail == \"yes\"\
+          \ and (\"第 5 节\" in txt or \"边界异常\" in txt):\n        raise RuntimeError(\"\
+          Simulated chunk timeout on Section 5 boundary fixture\")\n    return {\"\
+          section_text\": txt[:3500]}"
+        code_language: python3
+        isInIteration: true
+        isInLoop: false
+        iteration_id: iter_chunks_node
+        outputs:
+          section_text:
+            children: null
+            type: string
+        title: 分片校验与可控故障注入
+        type: code
+        variables:
+        - value_selector:
+          - iter_chunks_node
+          - item
+          variable: chunk_text
+        - value_selector:
+          - start_node
+          - simulate_chunk_fail
+          variable: simulate_chunk_fail
+      extent: parent
+      height: 54
+      id: iter_prep
+      parentId: iter_chunks_node
+      position:
+        x: 110
+        y: 86
+      type: custom
+      width: 220
+      zIndex: 1002
+    - data:
+        context:
+          enabled: false
+          variable_selector: []
+        default_value:
+        - key: text
+          type: string
+          value: '{"section_title":"[LLM抽取异常降级]","status":"fallback","risk_level":"UNKNOWN","key_metrics":[],"action_items":[],"summary":"分片模型调用超时已默认值兜底"}'
+        error_strategy: default-value
+        isInIteration: true
+        isInLoop: false
+        iteration_id: iter_chunks_node
+        model:
+          completion_params:
+            max_tokens: 450
+            temperature: 0.1
+          mode: chat
+          name: qwen3.8-flash
+          provider: langgenius/tongyi/tongyi
+        prompt_template:
+        - id: iter-sys
+          role: system
+          text: '你是企业运维复盘结构化抽取引擎。请仅输出合法的单行 JSON（严禁输出 Markdown 代码块或多余文字），格式严格为：
+
+            {"section_title":"章节标题","status":"ok","risk_level":"LOW|MEDIUM|HIGH","key_metrics":["核心指标或事件编号"],"action_items":["整改或行动项"],"summary":"不超过80字的核心摘要"}'
+        - id: iter-usr
+          role: user
+          text: '{{#iter_prep.section_text#}}'
+        retry_config:
+          max_retries: 1
+          retry_enabled: true
+          retry_interval: 300
+        title: 分片结构化抽取 (qwen3.8-flash + 默认兜底)
+        type: llm
+        vision:
+          configs:
+            detail: high
+            variable_selector:
+            - sys
+            - files
+          enabled: false
+      extent: parent
+      height: 92
+      id: iter_extract_llm
+      parentId: iter_chunks_node
+      position:
+        x: 380
+        y: 74
+      type: custom
+      width: 240
+      zIndex: 1002
+    - data:
+        code: "import json\nimport re\n\ndef main(chunk_results: list, total_chunks:\
+          \ int) -> dict:\n    items = chunk_results if isinstance(chunk_results,\
+          \ list) else []\n    failed = 0\n    succeeded = 0\n    blocks = []\n\n\
+          \    for idx, raw in enumerate(items, start=1):\n        if raw is None\
+          \ or not str(raw).strip():\n            failed += 1\n            blocks.append(f\"\
+          [片段 {idx}] 状态=ITER_ERROR（节点异常被 continue-on-error 隔离跳过）\")\n            continue\n\
+          \        text = str(raw).strip()\n        text = re.sub(r\"^```(?:json)?\\\
+          s*|\\s*```$\", \"\", text, flags=re.IGNORECASE | re.DOTALL).strip()\n  \
+          \      try:\n            obj = json.loads(text)\n        except Exception:\n\
+          \            succeeded += 1\n            blocks.append(f\"[片段 {idx}] {text[:350]}\"\
+          )\n            continue\n\n        if str(obj.get(\"status\", \"\")).lower()\
+          \ == \"fallback\":\n            failed += 1\n        else:\n           \
+          \ succeeded += 1\n        title = obj.get(\"section_title\", f\"片段 {idx}\"\
+          )\n        risk = obj.get(\"risk_level\", \"MEDIUM\")\n        metrics =\
+          \ \", \".join(str(x) for x in (obj.get(\"key_metrics\") or [])[:4])\n  \
+          \      actions = \"; \".join(str(x) for x in (obj.get(\"action_items\")\
+          \ or [])[:3])\n        summary = obj.get(\"summary\", \"\")\n        blocks.append(f\"\
+          【{title}】(风险={risk}) 指标=[{metrics}] 行动=[{actions}] 摘要={summary}\")\n\n \
+          \   expected = int(total_chunks or len(items))\n    if len(items) < expected:\n\
+          \        failed += expected - len(items)\n\n    return {\n        \"failed_chunks\"\
+          : failed,\n        \"succeeded_chunks\": succeeded,\n        \"aggregated_context\"\
+          : \"\\n\".join(blocks),\n    }"
+        code_language: python3
+        outputs:
+          aggregated_context:
+            children: null
+            type: string
+          failed_chunks:
+            children: null
+            type: number
+          succeeded_chunks:
+            children: null
+            type: number
+        title: 聚合分片结果与容错计数
+        type: code
+        variables:
+        - value_selector:
+          - iter_chunks_node
+          - output
+          variable: chunk_results
+        - value_selector:
+          - split_chunks_node
+          - chunk_count
+          variable: total_chunks
+      id: aggregate_chunks_node
+      position:
+        x: 1620
+        y: 240
+      type: custom
+    - data:
+        context:
+          enabled: false
+          variable_selector: []
+        model:
+          completion_params:
+            temperature: 0.1
+          mode: chat
+          name: qwen4-max
+          provider: langgenius/tongyi/tongyi
+        prompt_template:
+        - id: global-sys
+          role: system
+          text: 你是星云智算平台工程总监。请基于各并行章节抽取结果，严格按照 JSON Schema 合成季度运维复盘全局结构化报告，确保事件编号（如
+            INC-2026-0814、INC-2026-0903）、ACT 编号与 SLA 数值准确无误；若存在容错降级片段，请在执行摘要中客观说明。
+        - id: global-usr
+          role: user
+          text: '文档名：{{#split_chunks_node.document_name#}}
+
+            总切片数：{{#split_chunks_node.chunk_count#}} ｜ 成功：{{#aggregate_chunks_node.succeeded_chunks#}}
+            ｜ 降级/失败：{{#aggregate_chunks_node.failed_chunks#}}
+
+
+            各分段提取摘要如下：
+
+            {{#aggregate_chunks_node.aggregated_context#}}'
+        structured_output:
+          schema:
+            additionalProperties: false
+            properties:
+              action_items:
+                description: 下季度重点整改行动项清单
+                items:
+                  type: string
+                type: array
+              executive_summary:
+                description: 不超过180字的管理层执行摘要
+                type: string
+              key_incidents:
+                description: 重点故障事件编号与根因摘要列表
+                items:
+                  type: string
+                type: array
+              overall_risk:
+                description: 季度整体风险评级
+                enum:
+                - LOW
+                - MEDIUM
+                - HIGH
+                - CRITICAL
+                type: string
+              sla_highlights:
+                description: 关键 SLA 指标与可用性亮点列表（3~5条）
+                items:
+                  type: string
+                type: array
+              title:
+                description: 报告标准中文标题
+                type: string
+            required:
+            - title
+            - overall_risk
+            - sla_highlights
+            - key_incidents
+            - action_items
+            - executive_summary
+            type: object
+        structured_output_enabled: true
+        title: 全局结构化报告合成 (qwen4-max)
+        type: llm
+        vision:
+          configs:
+            detail: high
+            variable_selector:
+            - sys
+            - files
+          enabled: false
+      id: global_report_llm
+      position:
+        x: 1920
+        y: 240
+      type: custom
+    - data:
+        code: "import hashlib\nimport hmac\nimport json\n\ndef main(\n    workflow_run_id:\
+          \ str,\n    document_name: str,\n    total_chunks: int,\n    failed_chunks:\
+          \ int,\n    structured_report: dict,\n    callback_url_override: str,\n\
+          \    env_callback_url: str,\n    webhook_secret: str,\n    simulate_webhook_error:\
+          \ str,\n) -> dict:\n    report = structured_report if isinstance(structured_report,\
+          \ dict) else {}\n    failed_num = int(failed_chunks or 0)\n    total_num\
+          \ = int(total_chunks or 0)\n    summary_text = str(report.get(\"executive_summary\"\
+          ) or \"全局长文档解析已完成\")\n\n    payload = {\n        \"workflow_run_id\": (workflow_run_id\
+          \ or \"wfr-unknown\").strip(),\n        \"task_id\": \"dify-doc-pipeline\"\
+          ,\n        \"document_name\": (document_name or \"unknown\").strip(),\n\
+          \        \"status\": \"partial_success\" if failed_num > 0 else \"succeeded\"\
+          ,\n        \"total_chunks\": total_num,\n        \"failed_chunks\": failed_num,\n\
+          \        \"report_summary\": summary_text[:2000],\n        \"structured_report\"\
+          : report,\n    }\n    payload_json = json.dumps(payload, ensure_ascii=False,\
+          \ separators=(\",\", \":\"))\n\n    secret = (webhook_secret or \"\").strip()\n\
+          \    signature = \"sha256=\" + hmac.new(\n        secret.encode(\"utf-8\"\
+          ),\n        payload_json.encode(\"utf-8\"),\n        hashlib.sha256,\n \
+          \   ).hexdigest()\n\n    base_url = (callback_url_override or \"\").strip()\
+          \ or (env_callback_url or \"\").strip()\n    sim_code = (simulate_webhook_error\
+          \ or \"0\").strip()\n    if sim_code and sim_code != \"0\":\n        sep\
+          \ = \"&\" if \"?\" in base_url else \"?\"\n        target_url = f\"{base_url}{sep}simulate_error={sim_code}\"\
+          \n    else:\n        target_url = base_url\n\n    return {\n        \"target_url\"\
+          : target_url,\n        \"payload_json\": payload_json,\n        \"signature\"\
+          : signature,\n        \"structured_report_json\": json.dumps(report, ensure_ascii=False,\
+          \ indent=2),\n    }"
+        code_language: python3
+        outputs:
+          payload_json:
+            children: null
+            type: string
+          signature:
+            children: null
+            type: string
+          structured_report_json:
+            children: null
+            type: string
+          target_url:
+            children: null
+            type: string
+        title: 构造 Webhook 载荷与 HMAC-SHA256 签名
+        type: code
+        variables:
+        - value_selector:
+          - sys
+          - workflow_run_id
+          variable: workflow_run_id
+        - value_selector:
+          - split_chunks_node
+          - document_name
+          variable: document_name
+        - value_selector:
+          - split_chunks_node
+          - chunk_count
+          variable: total_chunks
+        - value_selector:
+          - aggregate_chunks_node
+          - failed_chunks
+          variable: failed_chunks
+        - value_selector:
+          - global_report_llm
+          - structured_output
+          variable: structured_report
+        - value_selector:
+          - start_node
+          - callback_url
+          variable: callback_url_override
+        - value_selector:
+          - env
+          - doc_webhook_url
+          variable: env_callback_url
+        - value_selector:
+          - env
+          - doc_webhook_secret
+          variable: webhook_secret
+        - value_selector:
+          - start_node
+          - simulate_webhook_error
+          variable: simulate_webhook_error
+      id: build_webhook_payload
+      position:
+        x: 2220
+        y: 240
+      type: custom
+    - data:
+        authorization:
+          config: null
+          type: no-auth
+        body:
+          data:
+          - key: ''
+            type: text
+            value: '{{#build_webhook_payload.payload_json#}}'
+          type: json
+        error_strategy: fail-branch
+        headers: 'Content-Type: application/json
+
+          X-Nebula-Webhook-Secret: {{#env.doc_webhook_secret#}}
+
+          X-Nebula-Signature: {{#build_webhook_payload.signature#}}'
+        method: post
+        params: ''
+        retry_config:
+          max_retries: 2
+          retry_enabled: true
+          retry_interval: 300
+        ssl_verify: false
+        timeout:
+          connect: 3
+          read: 10
+          write: 5
+        title: 异步推送 Webhook 回调 (Retry + Fail Branch)
+        type: http-request
+        url: '{{#build_webhook_payload.target_url#}}'
+      id: webhook_http_node
+      position:
+        x: 2520
+        y: 240
+      type: custom
+    - data:
+        code: "import json\n\ndef main(status_code: int, body: str) -> dict:\n   \
+          \ receipt = {\n        \"delivery_status\": \"delivered\",\n        \"http_status\"\
+          : int(status_code or 200),\n        \"webhook_body\": str(body or \"\")[:500],\n\
+          \    }\n    return {\"delivery_result\": json.dumps(receipt, ensure_ascii=False)}"
+        code_language: python3
+        outputs:
+          delivery_result:
+            children: null
+            type: string
+        title: 回调成功回执整理
+        type: code
+        variables:
+        - value_selector:
+          - webhook_http_node
+          - status_code
+          variable: status_code
+        - value_selector:
+          - webhook_http_node
+          - body
+          variable: body
+      id: webhook_ok_fmt
+      position:
+        x: 2820
+        y: 150
+      type: custom
+    - data:
+        code: "import json\n\ndef main(error_type: str, error_message: str) -> dict:\n\
+          \    receipt = {\n        \"delivery_status\": \"degraded_saved_locally\"\
+          ,\n        \"error_type\": str(error_type or \"http_error\"),\n        \"\
+          error_message\": str(error_message or \"\")[:400],\n        \"note\": \"\
+          Webhook 推送重试 2 次后仍失败，已通过 Fail Branch 保留完整结构化提取报告供下游人工补偿。\",\n    }\n   \
+          \ return {\"delivery_result\": json.dumps(receipt, ensure_ascii=False)}"
+        code_language: python3
+        outputs:
+          delivery_result:
+            children: null
+            type: string
+        title: Fail Branch 降级保留主报告
+        type: code
+        variables:
+        - value_selector:
+          - webhook_http_node
+          - error_type
+          variable: error_type
+        - value_selector:
+          - webhook_http_node
+          - error_message
+          variable: error_message
+      id: webhook_fail_fmt
+      position:
+        x: 2820
+        y: 340
+      type: custom
+    - data:
+        output_type: string
+        title: 回调分支状态聚合器
+        type: variable-aggregator
+        variables:
+        - - webhook_ok_fmt
+          - delivery_result
+        - - webhook_fail_fmt
+          - delivery_result
+      id: delivery_status_agg
+      position:
+        x: 3120
+        y: 240
+      type: custom
+    - data:
+        outputs:
+        - value_selector:
+          - delivery_status_agg
+          - output
+          value_type: string
+          variable: delivery_result
+        - value_selector:
+          - split_chunks_node
+          - chunk_count
+          value_type: number
+          variable: total_chunks
+        - value_selector:
+          - aggregate_chunks_node
+          - failed_chunks
+          value_type: number
+          variable: failed_chunks
+        - value_selector:
+          - build_webhook_payload
+          - structured_report_json
+          value_type: string
+          variable: structured_report
+        title: 结束
+        type: end
+      id: end_node
+      position:
+        x: 3400
+        y: 240
+      type: custom
+  rag_pipeline_variables: []

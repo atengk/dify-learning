@@ -58,7 +58,9 @@ class ApiSettings:
     dify_base_url: str = "http://127.0.0.1/v1"
     dify_chatflow_api_key: str = ""
     dify_workflow_api_key: str = ""
+    dify_doc_pipeline_api_key: str = ""
     bff_client_token: str = ""
+    webhook_secret: str = ""
     cors_origins: tuple[str, ...] = ("http://127.0.0.1:5174", "http://localhost:5174")
     dify_proxy_timeout_seconds: float = 120.0
 
@@ -105,7 +107,9 @@ class ApiSettings:
             or "http://127.0.0.1/v1",
             dify_chatflow_api_key=os.getenv("DIFY_CHATFLOW_API_KEY", "").strip(),
             dify_workflow_api_key=os.getenv("DIFY_WORKFLOW_API_KEY", "").strip(),
+            dify_doc_pipeline_api_key=os.getenv("DIFY_DOC_PIPELINE_API_KEY", "").strip(),
             bff_client_token=os.getenv("NEBULAOPS_BFF_CLIENT_TOKEN", "").strip(),
+            webhook_secret=os.getenv("NEBULAOPS_WEBHOOK_SECRET", "").strip(),
             cors_origins=_parse_csv_tuple(os.getenv("NEBULAOPS_CORS_ORIGINS"), default_origins),
             dify_proxy_timeout_seconds=_parse_positive_float(
                 os.getenv("DIFY_PROXY_TIMEOUT_SECONDS"),

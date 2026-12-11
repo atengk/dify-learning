@@ -14,7 +14,16 @@ from __future__ import annotations
 
 from fastapi import FastAPI
 
-from nebulaops_api.routers import admin, audit, changes, service_proxy, services, system, tickets
+from nebulaops_api.routers import (
+    admin,
+    audit,
+    changes,
+    service_proxy,
+    services,
+    system,
+    tickets,
+    webhooks,
+)
 
 
 def register_routers(app: FastAPI) -> None:
@@ -26,3 +35,4 @@ def register_routers(app: FastAPI) -> None:
     app.include_router(audit.router)
     app.include_router(admin.router)
     app.include_router(service_proxy.router)
+    app.include_router(webhooks.router)

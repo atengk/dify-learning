@@ -51,11 +51,13 @@ cp .env.example .env
 - `DIFY_BASE_URL`：Stage 5 BFF 代理调用的 Dify Service API 基地址（如 `https://your-dify-domain.example.com/v1`）
 - `DIFY_CHATFLOW_API_KEY` / `DIFY_WORKFLOW_API_KEY`：Dify 应用密钥占位符（仅服务端持有；留空时仅 `/bff/v1/*` 返回 `503`，不阻塞 Stage 4 启动）
 - `NEBULAOPS_BFF_CLIENT_TOKEN`：可选前端调用 `/bff/v1/*` 时验证的客户端令牌（支持 `X-BFF-Token` 或 `Authorization: Bearer`）
-- `NEBULAOPS_CORS_ORIGINS`：允许跨域访问的前端源白名单（默认 `http://127.0.0.1:5174,http://localhost:5174`）
+- `DIFY_PROXY_TIMEOUT_SECONDS`：转发至上游 Dify 的流式读取超时（默认 `120` 秒）
+- `NEBULAOPS_WEBHOOK_SECRET`：Stage 5 Phase C5 异步 Webhook 回调校验密钥（HMAC-SHA256 / 共享密钥；留空对 `/webhooks/v1/*` 返回 `503`）
+- `DIFY_DOC_PIPELINE_API_KEY`：Stage 5 `run-doc-pipeline` 命令触发长文档流水线使用的 Dify 应用密钥占位符
 
-### 2.3 Phase C4 新增 BFF 代理端点（已从 OpenAPI 工具 Schema 隐藏）
+### 2.3 Phase C4 / C5 内部扩展路由（均从 OpenAPI 工具 Schema 隐藏）
 
-| 方法与路径 | 上游 Dify Service API | 职责说明 |
+| 方法与路径 | 上游 / 用途 | 职责说明 |
 | :--- | :--- | :--- |
 | `GET /bff/v1/chatflow/parameters` | `GET /v1/parameters` | 拉取开场白、推荐问与输入参数 |
 | `POST /bff/v1/chatflow/messages` | `POST /v1/chat-messages` | 支持 `streaming` 零缓冲 SSE 透传与 `blocking` 模式 |
@@ -66,6 +68,8 @@ cp .env.example .env
 | `GET /bff/v1/chatflow/history` | `GET /v1/messages` | 拉取会话上下文历史消息 |
 | `POST /bff/v1/workflow/run` | `POST /v1/workflows/run` | 代理触发 Workflow（`streaming` / `blocking`） |
 | `POST /bff/v1/workflow/tasks/{task_id}/stop` | `POST /v1/workflows/tasks/{task_id}/stop` | 中止运行中的 Workflow 任务 |
+| `POST /webhooks/v1/dify-doc-callback` | Dify 工作流异步回调 | 校验 `X-Nebula-Signature`（HMAC-SHA256）/ `X-Nebula-Webhook-Secret`，按 `workflow_run_id` 幂等落盘，支持 `?simulate_error=503` |
+| `GET /webhooks/v1/callbacks` | 回调查询与验收 | 查询已落盘长文档结构化提取结果，空集合返回 `[]` |
 
 ### 2.4 启动服务与导出 OpenAPI 3.1 Schema
 
@@ -75,6 +79,11 @@ uv run nebulaops-api serve
 
 # 2. 按指定服务端地址导出符合 Dify 校验约束的 OpenAPI 3.1 Schema
 uv run nebulaops-api export-openapi --server-url "http://127.0.0.1:8080"
+
+# 3. 上传本地静态长文档夹具并一键触发 05-06 长文档解析工作流
+uv run nebulaops-api run-doc-pipeline `
+  --file fixtures/nebulaops-q4-ops-sla-review.md `
+  --mode blocking --json
 ```
 
 随仓已预生成标准文件 [nebulaops-openapi.json](./openapi/nebulaops-openapi.json)，导入 Dify 控制台自定义工具时可按实机可访问地址替换 `servers[0].url`。

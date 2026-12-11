@@ -14,9 +14,11 @@ import threading
 from nebulaops_api.models import (
     ChangeFreezeCheckResponse,
     CreateTicketRequest,
+    DocCallbackPayload,
     OpsTicketRecord,
     QueryAuthAuditEvent,
     ServiceStatusRecord,
+    WebhookCallbackRecord,
 )
 
 
@@ -154,6 +156,9 @@ class NebulaOpsStore:
         self._lock = threading.RLock()
         self._tickets: list[OpsTicketRecord] = []
         self._next_seq = 1
+        self._callbacks: list[WebhookCallbackRecord] = []
+        self._callbacks_by_run: dict[str, WebhookCallbackRecord] = {}
+        self._next_callback_seq = 1
         self.reset()
 
     def reset(self) -> int:
@@ -161,6 +166,9 @@ class NebulaOpsStore:
         with self._lock:
             self._tickets = [item.model_copy(deep=True) for item in _SEED_TICKETS]
             self._next_seq = len(self._tickets) + 1
+            self._callbacks.clear()
+            self._callbacks_by_run.clear()
+            self._next_callback_seq = 1
             return len(self._tickets)
 
     def ticket_count(self) -> int:
@@ -254,3 +262,48 @@ class NebulaOpsStore:
     def recent_audit_events(self) -> list[QueryAuthAuditEvent]:
         """返回脱敏审计回执样本列表。"""
         return [event.model_copy(deep=True) for event in _AUDIT_EVENTS]
+
+    def record_webhook_callback(
+        self, payload: DocCallbackPayload, auth_mode: str
+    ) -> tuple[WebhookCallbackRecord, bool]:
+        """
+        基于 workflow_run_id 幂等写入长文档解析异步回调记录。
+
+        Returns:
+            `(record, deduplicated)` 二元组。
+        """
+        run_id = payload.workflow_run_id.strip()
+        with self._lock:
+            existing = self._callbacks_by_run.get(run_id)
+            if existing is not None:
+                return existing.model_copy(deep=True), True
+
+            cb_id = f"CBK-2026-{self._next_callback_seq:04d}"
+            self._next_callback_seq += 1
+            record = WebhookCallbackRecord(
+                callback_id=cb_id,
+                workflow_run_id=run_id,
+                task_id=payload.task_id.strip(),
+                document_name=payload.document_name.strip() or "unknown",
+                auth_mode=auth_mode,
+                status=payload.status,
+                total_chunks=payload.total_chunks,
+                failed_chunks=payload.failed_chunks,
+                report_summary=payload.report_summary.strip(),
+                structured_report=dict(payload.structured_report),
+                received_at=datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
+            )
+            self._callbacks.append(record)
+            self._callbacks_by_run[run_id] = record
+            return record.model_copy(deep=True), False
+
+    def list_webhook_callbacks(self, workflow_run_id: str = "") -> list[WebhookCallbackRecord]:
+        """检索异步回调接收记录（倒序），无匹配时统一返回 []。"""
+        target_run = workflow_run_id.strip()
+        with self._lock:
+            matched: list[WebhookCallbackRecord] = []
+            for record in reversed(self._callbacks):
+                if target_run and record.workflow_run_id != target_run:
+                    continue
+                matched.append(record.model_copy(deep=True))
+            return matched

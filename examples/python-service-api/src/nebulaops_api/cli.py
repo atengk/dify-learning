@@ -16,6 +16,7 @@ import uvicorn
 
 from nebulaops_api.app import create_app
 from nebulaops_api.config import ApiSettings
+from nebulaops_api.doc_pipeline_client import DocPipelineRunner
 
 
 def _build_parser() -> argparse.ArgumentParser:
@@ -48,6 +49,55 @@ def _build_parser() -> argparse.ArgumentParser:
         help="写入 OpenAPI servers[0].url 的服务地址（默认：http://127.0.0.1:8080）",
     )
 
+    doc_parser = subparsers.add_parser(
+        "run-doc-pipeline",
+        help="上传本地长文档夹具并端到端触发 Dify 05-06 长文档解析工作流",
+    )
+    doc_parser.add_argument(
+        "--file",
+        type=Path,
+        default=Path("fixtures/nebulaops-q4-ops-sla-review.md"),
+        help="待上传解析的长文档路径（默认：fixtures/nebulaops-q4-ops-sla-review.md）",
+    )
+    doc_parser.add_argument(
+        "--api-key",
+        default="",
+        help="Dify 长文档解析工作流 app-* 密钥（缺省回退读 DIFY_DOC_PIPELINE_API_KEY / DIFY_WORKFLOW_API_KEY）",
+    )
+    doc_parser.add_argument(
+        "--callback-url",
+        default="",
+        help="可选覆盖工作流回调接收 URL（留空使用工作流环境变量 env.doc_webhook_url）",
+    )
+    doc_parser.add_argument(
+        "--simulate-chunk-fail",
+        choices=["no", "yes"],
+        default="no",
+        help="是否在边界片段注入可控迭代异常（默认：no）",
+    )
+    doc_parser.add_argument(
+        "--simulate-webhook-error",
+        choices=["0", "503"],
+        default="0",
+        help="是否触发 Webhook 模拟故障码以验证 Fail Branch 降级（默认：0）",
+    )
+    doc_parser.add_argument(
+        "--mode",
+        choices=["blocking", "streaming"],
+        default="blocking",
+        help="工作流运行响应模式（默认：blocking）",
+    )
+    doc_parser.add_argument(
+        "--user",
+        default="nebulaops-doc-runner",
+        help="Dify 终端用户标识（默认：nebulaops-doc-runner）",
+    )
+    doc_parser.add_argument(
+        "--json",
+        action="store_true",
+        help="以标准 JSON 格式输出完整运行结果",
+    )
+
     return parser
 
 
@@ -68,6 +118,37 @@ def main(argv: list[str] | None = None) -> int:
         output_path.parent.mkdir(parents=True, exist_ok=True)
         output_path.write_text(json.dumps(schema, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
         print(f"已导出 OpenAPI 3.1 Schema 至: {output_path.as_posix()} (servers={schema.get('servers')})")
+        return 0
+
+    if args.command == "run-doc-pipeline":
+        resolved_key = (
+            str(args.api_key).strip()
+            or base_settings.dify_doc_pipeline_api_key
+            or base_settings.dify_workflow_api_key
+        )
+        runner = DocPipelineRunner(base_settings)
+        try:
+            result = runner.run(
+                file_path=args.file,
+                api_key=resolved_key,
+                callback_url=args.callback_url,
+                simulate_chunk_fail=args.simulate_chunk_fail,
+                simulate_webhook_error=args.simulate_webhook_error,
+                response_mode=args.mode,
+                user=args.user,
+            )
+        except Exception as exc:
+            print(f"错误：执行长文档解析流水线失败：{exc}", file=sys.stderr)
+            return 1
+
+        if args.json:
+            print(json.dumps(result, ensure_ascii=False, indent=2))
+        else:
+            print(
+                f"长文档上传并运行完成: file={result['file_name']} "
+                f"upload_file_id={result['upload_file_id']} mode={result['response_mode']}"
+            )
+            print(json.dumps(result.get("workflow_result") or result.get("workflow_finished"), ensure_ascii=False, indent=2))
         return 0
 
     host = args.host.strip() if args.host else base_settings.host
