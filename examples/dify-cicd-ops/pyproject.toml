@@ -1,0 +1,29 @@
+[project]
+name = "dify-cicd-ops"
+version = "0.1.0"
+description = "Dify v1.20.0 生产高可用 Compose 模板、双库灾备隔离校验、升级预检与 difyctl 非交互 CI/CD 迁移资产"
+readme = "README.md"
+requires-python = ">=3.12"
+dependencies = [
+    "pyyaml>=6.0.2",
+]
+
+[dependency-groups]
+dev = [
+    "pytest>=8.3.0",
+]
+
+[project.scripts]
+dify-deploy-dsl = "dify_cicd_ops.deploy_dsl:main"
+dify-deploy-skill = "dify_cicd_ops.deploy_skill:main"
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/dify_cicd_ops"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]

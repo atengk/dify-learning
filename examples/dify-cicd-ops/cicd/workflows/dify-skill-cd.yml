@@ -1,0 +1,65 @@
+# ==============================================================================
+# GitHub Actions 模板：Dify Workspace Skill 版本治理与受控发布流水线
+# 用法：将本文件按需复制至目标仓库 .github/workflows/dify-skill-cd.yml
+# 需在 Repository Secrets 配置 DIFY_SERVER、DIFY_TOKEN（及可选 DIFY_WORKSPACE_ID）
+#
+# @author Ateng
+# @since 2026-12-11
+# ==============================================================================
+
+name: Dify Workspace Skill CD
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - "examples/dify-cicd-ops/skills/**"
+  workflow_dispatch:
+    inputs:
+      rollback_version_id:
+        description: "可选：填写历史 Skill version_id 执行回滚，留空则正常发布当前目录"
+        required: false
+        default: ""
+      skill_id:
+        description: "回滚时必需的目标 Workspace Skill ID"
+        required: false
+        default: ""
+
+jobs:
+  skill-governance:
+    name: 导入多文件 Skill 包并发布版本
+    runs-on: ubuntu-latest
+    environment: production
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install uv and difyctl
+        run: |
+          curl -LsSf https://astral.sh/uv/install.sh | sh
+          curl -fsSL https://raw.githubusercontent.com/langgenius/dify-cli/main/install.sh | sh
+
+      - name: Sync environment
+        working-directory: examples/dify-cicd-ops
+        run: uv sync --frozen || uv sync
+
+      - name: Publish or rollback nebulaops-incident-triage skill
+        working-directory: examples/dify-cicd-ops
+        env:
+          DIFY_SERVER: ${{ secrets.DIFY_SERVER }}
+          DIFY_TOKEN: ${{ secrets.DIFY_TOKEN }}
+          DIFY_WORKSPACE_ID: ${{ secrets.DIFY_WORKSPACE_ID }}
+        run: |
+          if [ -n "${{ github.event.inputs.rollback_version_id }}" ]; then
+            uv run dify-deploy-skill \
+              --skill-id "${{ github.event.inputs.skill_id }}" \
+              --rollback-version-id "${{ github.event.inputs.rollback_version_id }}" \
+              --version-name "rollback-${GITHUB_RUN_NUMBER}" \
+              --publish-note "CI rollback via workflow_dispatch"
+          else
+            uv run dify-deploy-skill \
+              --skill-dir ./skills/nebulaops-incident-triage \
+              --skill-name nebulaops-incident-triage \
+              --version-name "build-${GITHUB_RUN_NUMBER}" \
+              --publish-note "Synced from main commit ${GITHUB_SHA::7}"
+          fi

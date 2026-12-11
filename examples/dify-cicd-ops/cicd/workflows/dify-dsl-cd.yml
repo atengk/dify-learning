@@ -1,0 +1,75 @@
+# ==============================================================================
+# GitHub Actions 模板：Dify DSL 非交互校验与受控迁移流水线
+# 用法：将本文件按需复制至目标仓库 .github/workflows/dify-dsl-cd.yml
+# 需预先在 GitHub Repository Secrets 配置 DIFY_SERVER、DIFY_TOKEN（及可选 DIFY_WORKSPACE_ID）
+#
+# @author Ateng
+# @since 2026-12-11
+# ==============================================================================
+
+name: Dify DSL CI/CD Pipeline
+
+on:
+  pull_request:
+    paths:
+      - "dsl/**/*.yml"
+      - "examples/dify-cicd-ops/**"
+  push:
+    branches:
+      - main
+    paths:
+      - "dsl/**/*.yml"
+
+jobs:
+  dsl-preflight:
+    name: PR 静态预检（check console_app dsl）
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install uv and difyctl
+        run: |
+          curl -LsSf https://astral.sh/uv/install.sh | sh
+          curl -fsSL https://raw.githubusercontent.com/langgenius/dify-cli/main/install.sh | sh
+
+      - name: Run non-destructive DSL preflight check
+        env:
+          DIFY_SERVER: ${{ secrets.DIFY_SERVER }}
+          DIFY_TOKEN: ${{ secrets.DIFY_TOKEN }}
+          DIFY_WORKSPACE_ID: ${{ secrets.DIFY_WORKSPACE_ID }}
+        run: |
+          cd examples/dify-cicd-ops
+          uv sync --frozen || uv sync
+          uv run dify-deploy-dsl \
+            --dsl-file ../../dsl/03-workflow/06-cli-debug-regression-workflow.yml \
+            --dry-run
+
+  dsl-deploy:
+    name: Main 分支受控迁移与发布（含 draft_hash 冲突保护）
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    environment: production
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install uv and difyctl
+        run: |
+          curl -LsSf https://astral.sh/uv/install.sh | sh
+          curl -fsSL https://raw.githubusercontent.com/langgenius/dify-cli/main/install.sh | sh
+
+      - name: Import and publish DSL with optimistic lock
+        env:
+          DIFY_SERVER: ${{ secrets.DIFY_SERVER }}
+          DIFY_TOKEN: ${{ secrets.DIFY_TOKEN }}
+          DIFY_WORKSPACE_ID: ${{ secrets.DIFY_WORKSPACE_ID }}
+          TARGET_APP_ID: ${{ vars.DIFY_TARGET_APP_ID }}
+        run: |
+          cd examples/dify-cicd-ops
+          uv sync --frozen || uv sync
+          uv run dify-deploy-dsl \
+            --dsl-file ../../dsl/03-workflow/06-cli-debug-regression-workflow.yml \
+            --app-id "${TARGET_APP_ID}" \
+            --publish \
+            --marked-name "${GITHUB_SHA::7}" \
+            --marked-comment "CI deploy from ${GITHUB_REF_NAME}"
