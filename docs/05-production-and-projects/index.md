@@ -35,7 +35,7 @@ next:
 | `03` | [平台生产运维：高可用加固与 Qdrant / pgvector 调优](./03-production-ha-and-vector-tuning.md) | Docker Compose 生产化改造（外部 PG 双库、Override 解耦外部 Redis、Nginx TLS/`proxy_buffering off`）、Sandbox 隔离与 Qdrant/pgvector 调优 | `local-vm` 临时基准调优（后复原 `weaviate`）与隔离 HA/TLS 验证 | <VpBadge type="success" text="已发布" /> |
 | `04` | [Dify 版本升级、数据备份恢复与 `difyctl` CI/CD 迁移](./04-upgrade-backup-and-cicd.md) | `dify` / `dify_plugin` 双库冷热备份与隔离恢复、`1.x` 升级预检、跨环境 `difyctl` DSL 迁移与 Workspace Skill 治理 | 实测 `dify-cicd-ops` 隔离恢复、`difyctl` 迁移与 Skill 版本回滚 | <VpBadge type="success" text="已发布" /> |
 | `05` | [【项目实战一】企业私有知识库智能客服系统](./05-enterprise-kb-customer-support.md) | Chatflow + 混合检索 + Rerank + 敏感词护栏 + 人工转接回调 + 鉴权 BFF 网关 | 完整 DSL + BFF 配套工程实跑 + 实景截图 | <VpBadge type="success" text="已发布" /> |
-| `06` | 【项目实战二】自动化长文档解析与结构化提取流水线 | Workflow 并发迭代 + 分段摘要聚合 + Fail Branch 容错 + Webhook 异步回调业务系统 | 完整 DSL + Python 回调接收端实跑验证 | <VpBadge type="warning" text="待实操验证" /> |
+| `06` | [【项目实战二】自动化长文档解析与结构化提取流水线](./06-long-document-extraction-pipeline.md) | Workflow 并发迭代 + 分段摘要聚合 + Fail Branch 容错 + Webhook 异步回调业务系统 | 完整 DSL + Python 回调接收端实跑验证 | <VpBadge type="success" text="已发布" /> |
 | `07` | 【项目实战三】企业内部业务助手智能体（OpenAPI + MCP） | Agent 调度企业内部只读/受控写操作 API 与 MCP 服务 + 操作确认护栏与审计日志 | 完整 DSL + MCP Server 实跑 + 全链路追踪截图 | <VpBadge type="warning" text="待实操验证" /> |
 
 ---
@@ -46,4 +46,4 @@ next:
 
 - **实景截图资产**：存放于本阶段同级 `./assets/` 目录；
 - **应用编排定义 (DSL)**：归档于仓库根目录 `dsl/05-projects/`；
-- **依赖隔离示例工程**：在仓库根目录按需建立 `examples/ts-chatflow-web/`（Vite + 原生 TypeScript SSE 客户端）、`examples/dify-cicd-ops/`（生产 HA Compose 模板、灾备恢复、CI/CD 迁移脚本与 Workspace Skill 资产）与 `examples/project-kb-support/`（Phase C5 智能客服配套 BFF 服务），并扩展 `examples/python-service-api/`（`service_proxy` BFF 代理路由）与联动既有 `examples/python-mcp-server/`。
+- **依赖隔离示例工程**：在仓库根目录按需建立 `examples/ts-chatflow-web/`（Vite + 原生 TypeScript SSE 客户端）、`examples/dify-cicd-ops/`（生产 HA Compose 模板、灾备恢复、CI/CD 迁移脚本与 Workspace Skill 资产）与 `examples/project-kb-support/`（Phase C5 智能客服配套 BFF 服务），并扩展 `examples/python-service-api/`（`service_proxy` BFF 代理与 `webhooks` 异步回调路由）与联动既有 `examples/python-mcp-server/`。

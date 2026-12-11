@@ -5,7 +5,9 @@ order: 5
 prev:
   text: Dify 版本升级、数据备份恢复与 difyctl CI/CD 迁移
   link: /05-production-and-projects/04-upgrade-backup-and-cicd
-next: false
+next:
+  text: 【项目实战二】自动化长文档解析与结构化提取流水线
+  link: /05-production-and-projects/06-long-document-extraction-pipeline
 ---
 
 # 【项目实战一】企业私有知识库智能客服系统
