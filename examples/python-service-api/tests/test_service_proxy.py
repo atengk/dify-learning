@@ -351,4 +351,4 @@ def test_upstream_errors_and_timeouts_map_cleanly_and_openapi_stays_pure() -> No
         for method in item
         if method in {"get", "post", "put", "delete", "patch"}
     )
-    assert operation_count == 7
+    assert operation_count == 10
