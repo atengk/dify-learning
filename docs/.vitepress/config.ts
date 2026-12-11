@@ -184,13 +184,13 @@ export default withPwa(defineConfig({
   pwa: {
     outDir: '.vitepress/dist',
     registerType: 'autoUpdate',
-    includeAssets: ['logo.svg'],
+    includeAssets: ['favicon.svg', 'favicon.ico', 'apple-touch-icon.png', 'logo.svg'],
     manifest: {
       id: base,
       name: 'Dify Learning - Dify 深度学习知识库',
       short_name: 'DifyLearning',
       description: 'Dify 深度学习知识库、工作流编排与 Agent 应用实战矩阵',
-      theme_color: '#6366f1',
+      theme_color: '#4f46e5',
       background_color: '#0f172a',
       display: 'standalone',
       orientation: 'portrait',
@@ -200,15 +200,27 @@ export default withPwa(defineConfig({
       categories: ['documentation', 'productivity', 'education'],
       icons: [
         {
-          src: `${base}logo.svg`,
+          src: `${base}favicon.svg`,
           sizes: 'any',
           type: 'image/svg+xml',
           purpose: 'any',
         },
         {
-          src: `${base}logo.svg`,
-          sizes: 'any',
-          type: 'image/svg+xml',
+          src: `${base}icon-192.png`,
+          sizes: '192x192',
+          type: 'image/png',
+          purpose: 'any',
+        },
+        {
+          src: `${base}icon-512.png`,
+          sizes: '512x512',
+          type: 'image/png',
+          purpose: 'any',
+        },
+        {
+          src: `${base}icon-maskable-512.png`,
+          sizes: '512x512',
+          type: 'image/png',
           purpose: 'maskable',
         },
       ],
@@ -342,9 +354,10 @@ export default withPwa(defineConfig({
   },
 
   head: [
-    ['meta', { name: 'theme-color', content: '#6366f1' }],
-    ['link', { rel: 'icon', href: `${base}logo.svg` }],
-    ['link', { rel: 'apple-touch-icon', href: `${base}logo.svg` }],
+    ['meta', { name: 'theme-color', content: '#4f46e5' }],
+    ['link', { rel: 'icon', type: 'image/svg+xml', href: `${base}favicon.svg` }],
+    ['link', { rel: 'alternate icon', href: `${base}favicon.ico` }],
+    ['link', { rel: 'apple-touch-icon', sizes: '180x180', href: `${base}apple-touch-icon.png` }],
     ['meta', { name: 'mobile-web-app-capable', content: 'yes' }],
     ['meta', { name: 'apple-mobile-web-app-capable', content: 'yes' }],
     ['meta', { name: 'apple-mobile-web-app-status-bar-style', content: 'black-translucent' }],
@@ -362,6 +375,7 @@ export default withPwa(defineConfig({
 
 
   themeConfig: {
+    logo: '/favicon.svg',
     siteTitle: 'Dify Learning',
 
     // Zenith 旗舰级技术特性全局开关矩阵（支持页面级 Frontmatter 局部覆写）
