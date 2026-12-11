@@ -33,7 +33,7 @@ next:
 | `01` | [Service API 与流式 SSE 后端集成实战](./01-service-api-and-sse.md) | `应用服务接口 (Service API)`（`/chat-messages` 与 `/workflows/run`）、SSE 帧解析、会话持久化与协议层 `前端鉴权代理层 (BFF Proxy)` | 实跑原生 TS SSE 前端与 Python BFF 代理端点 | <VpBadge type="success" text="已发布" /> |
 | `02` | 应用可观测性、Langfuse 链路追踪与数据集评测 | Dify `trace-langfuse`（OTLP/HTTP v4）链路追踪与回归评测集（`Phase C4` 策略性暂置，待独立 Langfuse 环境就绪后补齐） | Langfuse / Dify 日志面板实测与指标核验 | <VpBadge type="info" text="Phase C4 暂置" /> |
 | `03` | [平台生产运维：高可用加固与 Qdrant / pgvector 调优](./03-production-ha-and-vector-tuning.md) | Docker Compose 生产化改造（外部 PG 双库、Override 解耦外部 Redis、Nginx TLS/`proxy_buffering off`）、Sandbox 隔离与 Qdrant/pgvector 调优 | `local-vm` 临时基准调优（后复原 `weaviate`）与隔离 HA/TLS 验证 | <VpBadge type="success" text="已发布" /> |
-| `04` | Dify 版本升级、数据备份恢复与 `difyctl` CI/CD 迁移 | `dify` / `dify_plugin` 双库冷热备份与隔离恢复、`1.x` 升级预检、跨环境 `difyctl` DSL 迁移与 Workspace Skill 治理 | 实测 `dify-cicd-ops` 隔离恢复、`difyctl` 迁移与 Skill 版本回滚 | <VpBadge type="warning" text="待实操验证" /> |
+| `04` | [Dify 版本升级、数据备份恢复与 `difyctl` CI/CD 迁移](./04-upgrade-backup-and-cicd.md) | `dify` / `dify_plugin` 双库冷热备份与隔离恢复、`1.x` 升级预检、跨环境 `difyctl` DSL 迁移与 Workspace Skill 治理 | 实测 `dify-cicd-ops` 隔离恢复、`difyctl` 迁移与 Skill 版本回滚 | <VpBadge type="success" text="已发布" /> |
 | `05` | 【项目实战一】企业私有知识库智能客服系统 | Chatflow + 混合检索 + Rerank + 敏感词护栏 + 人工转接回调 + 鉴权 BFF 网关 | 完整 DSL + BFF 配套工程实跑 + 实景截图 | <VpBadge type="warning" text="待实操验证" /> |
 | `06` | 【项目实战二】自动化长文档解析与结构化提取流水线 | Workflow 并发迭代 + 分段摘要聚合 + Fail Branch 容错 + Webhook 异步回调业务系统 | 完整 DSL + Python 回调接收端实跑验证 | <VpBadge type="warning" text="待实操验证" /> |
 | `07` | 【项目实战三】企业内部业务助手智能体（OpenAPI + MCP） | Agent 调度企业内部只读/受控写操作 API 与 MCP 服务 + 操作确认护栏与审计日志 | 完整 DSL + MCP Server 实跑 + 全链路追踪截图 | <VpBadge type="warning" text="待实操验证" /> |

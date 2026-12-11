@@ -5,7 +5,9 @@ order: 3
 prev:
   text: Service API 与流式 SSE 后端集成实战
   link: /05-production-and-projects/01-service-api-and-sse
-next: false
+next:
+  text: Dify 版本升级、数据备份恢复与 difyctl CI/CD 迁移
+  link: /05-production-and-projects/04-upgrade-backup-and-cicd
 ---
 
 # 平台生产运维：高可用加固与 Qdrant / pgvector 调优
@@ -379,4 +381,4 @@ NGINX_PROXY_SEND_TIMEOUT=3600s
 
 ---
 
-> 恭喜完成 Stage 5 第 3 篇！下一步可结合仓库中的 CI/CD 自动化脚手架与 Workspace Skill 规范，进一步演进 **多环境受控迁移与平台自动化治理** 实践（本阶段第 2 篇 Langfuse 可观测专题待独立观测基础设施就绪后增补）。
+> 下一篇请继续阅读 [第 4 篇：Dify 版本升级、数据备份恢复与 `difyctl` CI/CD 迁移](./04-upgrade-backup-and-cicd.md)（本阶段暂置第 2 篇 Langfuse 可观测专题，待独立观测基础设施就绪后增补），完成双库备份隔离验证、平滑升级 Checklist 与 GitOps 治理闭环。
