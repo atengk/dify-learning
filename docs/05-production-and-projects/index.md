@@ -4,7 +4,9 @@ order: 0
 prev:
   text: Workflow 发布为工具与多 Agent 协作模式
   link: /04-agent-and-tools/05-workflow-as-tool-and-multi-agent
-next: false
+next:
+  text: Service API 与流式 SSE 后端集成实战
+  link: /05-production-and-projects/01-service-api-and-sse
 ---
 
 # Stage 5 · 生产运维与项目实战
@@ -28,7 +30,7 @@ next: false
 
 | 序号 | 拟定章节主题 | 核心理论与实战重点 | 实测验证目标 | 当前状态 |
 | :--- | :--- | :--- | :--- | :--- |
-| `01` | Service API 与流式 SSE 后端集成实战 | `应用服务接口 (Service API)`（`/chat-messages` 与 `/workflows/run`）、SSE 帧解析、会话持久化与协议层 `前端鉴权代理层 (BFF Proxy)` | 实跑原生 TS SSE 前端与 Python BFF 代理端点 | <VpBadge type="warning" text="待实操验证" /> |
+| `01` | [Service API 与流式 SSE 后端集成实战](./01-service-api-and-sse.md) | `应用服务接口 (Service API)`（`/chat-messages` 与 `/workflows/run`）、SSE 帧解析、会话持久化与协议层 `前端鉴权代理层 (BFF Proxy)` | 实跑原生 TS SSE 前端与 Python BFF 代理端点 | <VpBadge type="success" text="已发布" /> |
 | `02` | 应用可观测性、Langfuse 链路追踪与数据集评测 | Dify `trace-langfuse`（OTLP/HTTP v4）链路追踪与回归评测集（`Phase C4` 策略性暂置，待独立 Langfuse 环境就绪后补齐） | Langfuse / Dify 日志面板实测与指标核验 | <VpBadge type="info" text="Phase C4 暂置" /> |
 | `03` | 平台生产运维：高可用加固与 Qdrant / pgvector 调优 | Docker Compose 生产化改造（外部 PG、Override 解耦外部 Redis、Nginx TLS/`proxy_buffering off`）、Sandbox 隔离与 Qdrant/pgvector 调优 | `local-vm` 临时基准调优（后复原 `weaviate`）与隔离 HA/TLS 验证 | <VpBadge type="warning" text="待实操验证" /> |
 | `04` | Dify 版本升级、数据备份恢复与 `difyctl` CI/CD 迁移 | `dify` / `dify_plugin` 双库冷热备份与隔离恢复、`1.x` 升级预检、跨环境 `difyctl` DSL 迁移与 Workspace Skill 治理 | 实测 `dify-cicd-ops` 隔离恢复、`difyctl` 迁移与 Skill 版本回滚 | <VpBadge type="warning" text="待实操验证" /> |
