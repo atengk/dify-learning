@@ -1,0 +1,32 @@
+[project]
+name = "project-kb-support"
+version = "0.1.0"
+description = "Dify Learning Stage 5 项目一（05-05）隔离业务级智能客服 BFF 网关、限流鉴权与人工坐席转接工作台"
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = [
+    "fastapi>=0.115.0",
+    "httpx>=0.27.2",
+    "pydantic>=2.9.0",
+    "python-dotenv>=1.0.1",
+    "uvicorn>=0.32.0",
+]
+
+[dependency-groups]
+dev = [
+    "pytest>=8.3.0",
+]
+
+[project.scripts]
+kb-support = "kb_support.cli:main"
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/kb_support"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]

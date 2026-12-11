@@ -1,0 +1,655 @@
+app:
+  description: Dify Learning Stage 5 项目一（05-05）企业私有知识库智能客服对话流：集成原生关键词内容审查、多知识库意图分类与
+    Metadata 过滤、低置信兜底、加密环境变量防重入人工转接回调及 Fail Branch 降级。
+  icon: 🎧
+  icon_background: '#EEF4FF'
+  icon_type: emoji
+  mode: advanced-chat
+  name: dify-learning-s5-kb-support
+  use_icon_as_answer_icon: false
+dependencies:
+- current_identifier: null
+  type: marketplace
+  value:
+    marketplace_plugin_unique_identifier: langgenius/tongyi:0.2.32@94075e6b5c308b9d22de4e2aea82182f219026ffea2f7622b98b992b60e86426
+    version: null
+kind: app
+site:
+  chat_color_theme: null
+  chat_color_theme_inverted: false
+  copyright: null
+  custom_disclaimer: ''
+  default_language: zh-Hans
+  description: null
+  icon: 🎧
+  icon_background: '#EEF4FF'
+  icon_type: emoji
+  input_placeholder: null
+  privacy_policy: null
+  show_workflow_steps: true
+  title: dify-learning-s5-kb-support
+  use_icon_as_answer_icon: false
+version: 0.7.0
+workflow:
+  conversation_variables:
+  - description: 当前会话已创建的人工转接工单编号，用于防重复建单
+    id: 17650500-0001-4000-8000-000000000001
+    name: handoff_ticket_id
+    selector:
+    - conversation
+    - handoff_ticket_id
+    value: ''
+    value_type: string
+  - description: 标记当前会话是否已触发过人工转接（true / false）
+    id: 17650500-0001-4000-8000-000000000002
+    name: handoff_triggered
+    selector:
+    - conversation
+    - handoff_triggered
+    value: 'false'
+    value_type: string
+  environment_variables:
+  - description: 业务侧人工坐席转接回调接口地址
+    id: 17650500-0002-4000-8000-000000000001
+    name: handoff_callback_url
+    selector:
+    - env
+    - handoff_callback_url
+    value: https://your-support-bff.example.com/api/handoff/tickets
+    value_type: string
+  - description: 人工转接回调共享鉴权密钥（导出 DSL 时自动剥离为空字符串）
+    id: 17650500-0002-4000-8000-000000000002
+    name: handoff_secret
+    selector:
+    - env
+    - handoff_secret
+    value: ''
+    value_type: secret
+  features:
+    file_upload: {}
+    opening_statement: '你好！我是星云智算（NebulaOps）企业级智能客服助手。
+
+      我可以解答产品报价与私有化 GPU 部署、现行运维变更规范及售后故障 FAQ 问题；若涉及复杂问题或需要人工协助，回复“转接人工客服”即可为您直连坐席。'
+    retriever_resource:
+      enabled: true
+    sensitive_word_avoidance:
+      config:
+        inputs_config:
+          enabled: true
+          preset_response: 抱歉，您的提问包含高危或违规敏感词汇，已被安全合规护栏拦截。如需协助请规范描述业务需求或联系人工支持。
+        keywords: '内部密码
+
+          绕过审批
+
+          删除全库
+
+          导出全部客户手机号
+
+          PRIVATE_KEY_LEAK'
+        outputs_config:
+          enabled: false
+          preset_response: 抱歉，当前生成内容触发输出合规检查，已被自动脱敏拦截。
+      enabled: true
+      type: keywords
+    speech_to_text:
+      enabled: false
+    suggested_questions:
+    - Nebula-Pro 版本每分钟并发 QPS 上限是多少？70B 模型私有化怎么配卡？
+    - 流式输出几秒后报 ERR-5038 超时应该怎么排查？
+    - 我对当前方案仍不满意，请立刻帮我转接人工客服处理！
+    suggested_questions_after_answer:
+      enabled: true
+    text_to_speech:
+      enabled: false
+      language: ''
+      voice: ''
+  graph:
+    edges:
+    - id: e-start-cls
+      source: '1765050001'
+      sourceHandle: source
+      target: '1765050002'
+      targetHandle: target
+      type: custom
+    - id: e-cls-product
+      source: '1765050002'
+      sourceHandle: cls_product
+      target: '1765050003'
+      targetHandle: target
+      type: custom
+    - id: e-cls-ops
+      source: '1765050002'
+      sourceHandle: cls_ops
+      target: '1765050004'
+      targetHandle: target
+      type: custom
+    - id: e-cls-support
+      source: '1765050002'
+      sourceHandle: cls_support
+      target: '1765050005'
+      targetHandle: target
+      type: custom
+    - id: e-cls-handoff
+      source: '1765050002'
+      sourceHandle: cls_handoff
+      target: '1765050011'
+      targetHandle: target
+      type: custom
+    - id: e-prod-agg
+      source: '1765050003'
+      sourceHandle: source
+      target: '1765050006'
+      targetHandle: target
+      type: custom
+    - id: e-ops-agg
+      source: '1765050004'
+      sourceHandle: source
+      target: '1765050006'
+      targetHandle: target
+      type: custom
+    - id: e-sup-agg
+      source: '1765050005'
+      sourceHandle: source
+      target: '1765050006'
+      targetHandle: target
+      type: custom
+    - id: e-agg-gate
+      source: '1765050006'
+      sourceHandle: source
+      target: '1765050007'
+      targetHandle: target
+      type: custom
+    - id: e-gate-if
+      source: '1765050007'
+      sourceHandle: source
+      target: '1765050008'
+      targetHandle: target
+      type: custom
+    - id: e-if-kb-yes
+      source: '1765050008'
+      sourceHandle: case_has_kb
+      target: '1765050009'
+      targetHandle: target
+      type: custom
+    - id: e-if-kb-no
+      source: '1765050008'
+      sourceHandle: 'false'
+      target: '1765050011'
+      targetHandle: target
+      type: custom
+    - id: e-llm-ans
+      source: '1765050009'
+      sourceHandle: source
+      target: '1765050019'
+      targetHandle: target
+      type: custom
+    - id: e-guard-ans
+      source: '1765050019'
+      sourceHandle: source
+      target: '1765050010'
+      targetHandle: target
+      type: custom
+    - id: e-dedup-yes
+      source: '1765050011'
+      sourceHandle: case_already_handoff
+      target: '1765050012'
+      targetHandle: target
+      type: custom
+    - id: e-dedup-no
+      source: '1765050011'
+      sourceHandle: 'false'
+      target: '1765050013'
+      targetHandle: target
+      type: custom
+    - id: e-payload-http
+      source: '1765050013'
+      sourceHandle: source
+      target: '1765050014'
+      targetHandle: target
+      type: custom
+    - id: e-http-ok
+      source: '1765050014'
+      sourceHandle: source
+      target: '1765050015'
+      targetHandle: target
+      type: custom
+    - id: e-http-fail
+      source: '1765050014'
+      sourceHandle: fail-branch
+      target: '1765050018'
+      targetHandle: target
+      type: custom
+    - id: e-parse-assign
+      source: '1765050015'
+      sourceHandle: source
+      target: '1765050016'
+      targetHandle: target
+      type: custom
+    - id: e-assign-ans
+      source: '1765050016'
+      sourceHandle: source
+      target: '1765050017'
+      targetHandle: target
+      type: custom
+    nodes:
+    - data:
+        title: 开始
+        type: start
+        variables: []
+      id: '1765050001'
+      position:
+        x: 40
+        y: 260
+      type: custom
+    - data:
+        classes:
+        - id: cls_product
+          label: ''
+          name: 产品规格、版本报价、QPS 配额与私有化 GPU 部署咨询
+        - id: cls_ops
+          label: ''
+          name: 生产变更审批、封网时间窗口、回滚阈值与现行运维规范
+        - id: cls_support
+          label: ''
+          name: 售后故障排查、ERR 错误码与平台报错处理 FAQ
+        - id: cls_handoff
+          label: ''
+          name: 明确请求转接人工客服、投诉不满升级或需要人工坐席介入
+        instruction: 只要用户明确提出“转人工”“找客服”“投诉”或表达强烈不满请求人工介入，一律归入 cls_handoff；其余按主题归入对应知识库分支。
+        model:
+          completion_params:
+            temperature: 0.1
+          mode: chat
+          name: qwen3.8-flash
+          provider: langgenius/tongyi/tongyi
+        query_variable_selector:
+        - sys
+        - query
+        title: 客服意图与转接路由分类器
+        type: question-classifier
+      id: '1765050002'
+      position:
+        x: 340
+        y: 240
+      type: custom
+    - data:
+        dataset_ids:
+        # 脱敏占位 UUID：导入后替换为您的 dify-learning-s2-kb-product 数据集 ID
+        - 00000000-0000-0000-0000-000000000001
+        multiple_retrieval_config:
+          reranking_enable: true
+          reranking_mode: reranking_model
+          reranking_model:
+            model: gte-rerank-v2
+            provider: langgenius/tongyi/tongyi
+          score_threshold: 0.25
+          top_k: 4
+          weights: null
+        query_variable_selector:
+        - sys
+        - query
+        retrieval_mode: multiple
+        title: 检索：产品规格与报价库
+        type: knowledge-retrieval
+      id: '1765050003'
+      position:
+        x: 680
+        y: 40
+      type: custom
+    - data:
+        dataset_ids:
+        # 脱敏占位 UUID：导入后替换为您的 dify-learning-s2-kb-ops 数据集 ID
+        - 00000000-0000-0000-0000-000000000002
+        metadata_filtering_conditions:
+          conditions:
+          - comparison_operator: is
+            name: status
+            value: active
+          - comparison_operator: ≥
+            name: effective_year
+            value: 2025
+          logical_operator: and
+        metadata_filtering_mode: manual
+        multiple_retrieval_config:
+          reranking_enable: true
+          reranking_mode: reranking_model
+          reranking_model:
+            model: gte-rerank-v2
+            provider: langgenius/tongyi/tongyi
+          score_threshold: 0.2
+          top_k: 4
+          weights: null
+        query_variable_selector:
+        - sys
+        - query
+        retrieval_mode: multiple
+        title: 检索：现行运维规范库 (Metadata 过滤)
+        type: knowledge-retrieval
+      id: '1765050004'
+      position:
+        x: 680
+        y: 240
+      type: custom
+    - data:
+        dataset_ids:
+        # 脱敏占位 UUID：导入后替换为您的 dify-learning-s2-kb-support 数据集 ID
+        - 00000000-0000-0000-0000-000000000003
+        multiple_retrieval_config:
+          reranking_enable: true
+          reranking_mode: reranking_model
+          reranking_model:
+            model: gte-rerank-v2
+            provider: langgenius/tongyi/tongyi
+          score_threshold: 0.25
+          top_k: 4
+          weights: null
+        query_variable_selector:
+        - sys
+        - query
+        retrieval_mode: multiple
+        title: 检索：售后故障 FAQ 库
+        type: knowledge-retrieval
+      id: '1765050005'
+      position:
+        x: 680
+        y: 440
+      type: custom
+    - data:
+        output_type: array[object]
+        title: 检索上下文聚合器
+        type: variable-aggregator
+        variables:
+        - - '1765050003'
+          - result
+        - - '1765050004'
+          - result
+        - - '1765050005'
+          - result
+      id: '1765050006'
+      position:
+        x: 1000
+        y: 240
+      type: custom
+    - data:
+        code: "def main(chunks: list) -> dict:\n    items = chunks if isinstance(chunks,\
+          \ list) else []\n    return {\n        \"has_context\": \"true\" if len(items)\
+          \ > 0 else \"false\",\n        \"chunk_count\": len(items),\n    }"
+        code_language: python3
+        outputs:
+          chunk_count:
+            children: null
+            type: number
+          has_context:
+            children: null
+            type: string
+        title: 召回命中与低置信度门控
+        type: code
+        variables:
+        - value_selector:
+          - '1765050006'
+          - output
+          variable: chunks
+      id: '1765050007'
+      position:
+        x: 1280
+        y: 240
+      type: custom
+    - data:
+        cases:
+        - case_id: case_has_kb
+          conditions:
+          - comparison_operator: is
+            value: 'true'
+            variable_selector:
+            - '1765050007'
+            - has_context
+          logical_operator: and
+        title: 知识库是否命中权威片段
+        type: if-else
+      id: '1765050008'
+      position:
+        x: 1560
+        y: 240
+      type: custom
+    - data:
+        context:
+          enabled: true
+          variable_selector:
+          - '1765050006'
+          - output
+        memory:
+          query_prompt_template: '{{#sys.query#}}'
+          role_prefix: null
+          window:
+            enabled: true
+            size: 6
+        model:
+          completion_params:
+            temperature: 0.2
+          mode: chat
+          name: qwen3.8-flash
+          provider: langgenius/tongyi/tongyi
+        prompt_template:
+        - id: kb-sys
+          role: system
+          text: '你是星云智算（NebulaOps）企业级技术支持智能客服。
+
+            请严格依据知识库检索上下文（{{#context#}}）回答客户咨询：
+
+            1. 优先给出准确的版本号、参数阈值、错误码编号与排查步骤；
+
+            2. 严禁脱离检索材料编造价格或 SLA；
+
+            3. 严禁输出任何敏感词标记或内部测试字段。'
+        - id: kb-usr
+          role: user
+          text: '{{#sys.query#}}'
+        title: 智能客服知识问答生成
+        type: llm
+        vision:
+          configs:
+            detail: high
+            variable_selector:
+            - sys
+            - files
+          enabled: false
+      id: '1765050009'
+      position:
+        x: 1860
+        y: 120
+      type: custom
+    - data:
+        code: "import re\n\ndef main(answer_text: str) -> dict:\n    text = answer_text\
+          \ or \"\"\n    blocked_terms = (\"PRIVATE_KEY_LEAK\", \"内部密码\", \"绕过审批\"\
+          , \"删除全库\")\n    if any(term in text for term in blocked_terms):\n     \
+          \   return {\n            \"safe_answer\": \"抱歉，当前生成内容触发输出合规检查，已被自动脱敏拦截。\"\
+          \n        }\n    masked = re.sub(r\"sk-[A-Za-z0-9]{12,}\", \"sk-***REDACTED***\"\
+          , text)\n    return {\"safe_answer\": masked}"
+        code_language: python3
+        outputs:
+          safe_answer:
+            children: null
+            type: string
+        title: 输出合规脱敏检查
+        type: code
+        variables:
+        - value_selector:
+          - '1765050009'
+          - text
+          variable: answer_text
+      id: '1765050019'
+      position:
+        x: 2140
+        y: 120
+      type: custom
+    - data:
+        answer: '{{#1765050019.safe_answer#}}'
+        title: 输出知识库答复
+        type: answer
+      id: '1765050010'
+      position:
+        x: 2420
+        y: 120
+      type: custom
+    - data:
+        cases:
+        - case_id: case_already_handoff
+          conditions:
+          - comparison_operator: is
+            value: 'true'
+            variable_selector:
+            - conversation
+            - handoff_triggered
+          logical_operator: and
+        title: 防重入检查：是否已创建转接工单
+        type: if-else
+      id: '1765050011'
+      position:
+        x: 1860
+        y: 420
+      type: custom
+    - data:
+        answer: 当前会话此前已为您创建人工转接工单（工单编号：{{#conversation.handoff_ticket_id#}}），请勿重复提交，坐席接入后将在当前窗口直接回复。
+        title: 提示已有转接工单（防重复）
+        type: answer
+      id: '1765050012'
+      position:
+        x: 2160
+        y: 340
+      type: custom
+    - data:
+        code: "import json\n\ndef main(conversation_id: str, visitor_id: str, user_query:\
+          \ str) -> dict:\n    q = (user_query or \"\").strip()\n    is_explicit =\
+          \ any(k in q for k in (\"人工\", \"坐席\", \"投诉\", \"转接\"))\n    reason = \"\
+          访客显式请求人工客服介入\" if is_explicit else \"知识库低置信或未命中权威资料，自动兜底转人工\"\n    payload\
+          \ = {\n        \"conversation_id\": (conversation_id or \"draft-conv\").strip()\
+          \ or \"draft-conv\",\n        \"visitor_id\": (visitor_id or \"visitor-default\"\
+          ).strip() or \"visitor-default\",\n        \"user_query\": q or \"无文本提问\"\
+          ,\n        \"reason\": reason,\n        \"ai_summary\": f\"自动分诊转接：用户提问「{q[:120]}」\"\
+          ,\n        \"priority\": \"high\" if is_explicit else \"normal\",\n    }\n\
+          \    return {\"payload_json\": json.dumps(payload, ensure_ascii=False)}"
+        code_language: python3
+        outputs:
+          payload_json:
+            children: null
+            type: string
+        title: 构造人工转接回调 JSON
+        type: code
+        variables:
+        - value_selector:
+          - sys
+          - conversation_id
+          variable: conversation_id
+        - value_selector:
+          - sys
+          - user_id
+          variable: visitor_id
+        - value_selector:
+          - sys
+          - query
+          variable: user_query
+      id: '1765050013'
+      position:
+        x: 2160
+        y: 520
+      type: custom
+    - data:
+        authorization:
+          config: null
+          type: no-auth
+        body:
+          data:
+          - key: ''
+            type: text
+            value: '{{#1765050013.payload_json#}}'
+          type: json
+        error_strategy: fail-branch
+        headers: 'Content-Type: application/json
+
+          X-Handoff-Secret: {{#env.handoff_secret#}}'
+        method: post
+        params: ''
+        retry_config:
+          max_retries: 2
+          retry_enabled: true
+          retry_interval: 300
+        ssl_verify: false
+        timeout:
+          connect: 3
+          read: 10
+          write: 5
+        title: 回调客服工作台创建人工工单
+        type: http-request
+        url: '{{#env.handoff_callback_url#}}'
+      id: '1765050014'
+      position:
+        x: 2440
+        y: 520
+      type: custom
+    - data:
+        code: "import json\n\ndef main(body: str) -> dict:\n    ticket_id = \"HTK-PENDING\"\
+          \n    try:\n        data = json.loads(body or \"{}\")\n        ticket =\
+          \ data.get(\"ticket\") or {}\n        if ticket.get(\"ticket_id\"):\n  \
+          \          ticket_id = str(ticket[\"ticket_id\"])\n    except Exception:\n\
+          \        pass\n    return {\"ticket_id\": ticket_id}"
+        code_language: python3
+        outputs:
+          ticket_id:
+            children: null
+            type: string
+        title: 解析转接工单回执
+        type: code
+        variables:
+        - value_selector:
+          - '1765050014'
+          - body
+          variable: body
+      id: '1765050015'
+      position:
+        x: 2740
+        y: 460
+      type: custom
+    - data:
+        items:
+        - input_type: constant
+          operation: set
+          value: 'true'
+          variable_selector:
+          - conversation
+          - handoff_triggered
+        - input_type: variable
+          operation: over-write
+          value:
+          - '1765050015'
+          - ticket_id
+          variable_selector:
+          - conversation
+          - handoff_ticket_id
+        title: 写入防重入工单状态
+        type: assigner
+        version: '2'
+      id: '1765050016'
+      position:
+        x: 3020
+        y: 460
+      type: custom
+    - data:
+        answer: 已为您转接星云智算人工坐席，工单编号：{{#1765050015.ticket_id#}}。坐席接管期间 AI 将自动暂停回复，请稍候。
+        title: 输出人工转接回执
+        type: answer
+      id: '1765050017'
+      position:
+        x: 3300
+        y: 460
+      type: custom
+    - data:
+        answer: '人工坐席回调服务暂时不可用（{{#1765050014.error_type#}}），请记录会话标识 `{{#sys.conversation_id#}}`
+          并联系值班通道 #nebulaops-support。'
+        title: 转接服务降级兜底回复
+        type: answer
+      id: '1765050018'
+      position:
+        x: 2740
+        y: 640
+      type: custom
+  rag_pipeline_variables: []
