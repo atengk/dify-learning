@@ -70,15 +70,46 @@ flowchart LR
 
 ## 4. 分步实战操练
 
-### 4.1 前置检查：确认隔离知识库已就绪
+### 4.1 前置准备：初始化并核验隔离知识库
 
-本篇实操直接挂载此前初始化的 `dify-learning-s2-kb-product` 隔离 **知识库 (Dataset)**（内含虚构企业“星云智算 / NebulaOps”产品规格与报价手册）。在终端运行一条只读命令即可核验库名与可用状态：
+本篇实操以及后续 Stage 2 各章节使用的 `dify-learning-s2-kb-*` 隔离 **知识库 (Dataset)**（内含虚构企业“星云智算 / NebulaOps”产品规格、运维规范、FAQ 与含噪文档夹具），均由仓库独立语料工程 `examples/rag-corpus` 统一提供与初始化。
+
+1. **先做只读核验**（若你的工作区已初始化过，可直接跳过建库步骤）：
 
 ```bash
 difyctl get knowledge_base --query dify-learning-s2-kb-product --json
 ```
 
-确认返回的 `document_count` 为 `1` 且 `usable` 为 `true`（脱敏摘录见 `Stage 1` 第 4 篇用法）。
+若返回中已存在 `dify-learning-s2-kb-product`，且 `document_count` 为 `1`、`usable` 为 `true`，直接进入 `4.2` 节即可。
+
+2. **若工作区尚未建库，使用 `examples/rag-corpus` 一键幂等初始化**：
+   - **获取 Dataset API 密钥**：在 Dify Web 控制台进入顶部 **「知识库」**，点击右上角（或左侧导航）**「API」/「API 访问」**，创建一个以 `dataset-` 开头的知识库 API 密钥。
+   - **安装隔离依赖并配置环境变量**：进入仓库 `examples/rag-corpus` 目录，参照 `examples/rag-corpus/.env.example` 配置 `DIFY_BASE_URL`（Dify 实例基地址，不含 `/v1` 与尾部斜杠）和 `DIFY_DATASET_API_KEY`（**严禁将含真实密钥的 `.env` 提交至 Git**；默认模型配置已对齐通义 `text-embedding-v4` 与 `gte-rerank-v2`）：
+
+```bash
+cd examples/rag-corpus
+uv sync
+cp .env.example .env
+# 编辑 .env 填入你的 DIFY_BASE_URL 与 DIFY_DATASET_API_KEY 后执行：
+
+# （可选）仅预检建库计划，不向 Dify 发送写请求
+uv run rag-corpus seed --dry-run
+
+# 幂等创建 Stage 2 全部 4 个隔离知识库、生成含噪夹具并绑定 Metadata
+uv run rag-corpus seed
+```
+
+> [!TIP]
+> - `uv run rag-corpus seed` 会幂等创建 `dify-learning-s2-kb-product`、`dify-learning-s2-kb-ops`、`dify-learning-s2-kb-support` 与 `dify-learning-s2-kb-noisy` 四组隔离库（已存在同名库会自动跳过），后续第 2~5 篇将直接复用，无需重复导入。
+> - 若只想先完成本篇实操而暂不运行 Python 脚本，也可在 Dify Web 控制台手动新建名为 `dify-learning-s2-kb-product` 的知识库，上传仓库内的 `examples/rag-corpus/data/raw/product-pricing-guide.md`，并选择 **高质量索引 + `text-embedding-v4`**。
+
+3. **等待向量化完成后再次核验**（文档导入后通常需数秒完成异步 Embedding）：
+
+```bash
+difyctl get knowledge_base --query dify-learning-s2-kb-product --json
+```
+
+确认返回的 `document_count` 为 `1` 且 `usable` 为 `true`（`difyctl get knowledge_base` 脱敏返回结构见 `Stage 1` 第 4 篇）。
 
 ### 4.2 创建演示聊天助手并配置四段式提示词与变量
 

@@ -76,15 +76,64 @@ sequenceDiagram
 
 ## 4. 分步实战操练
 
-### 4.1 安装检查与版本核验
+### 4.1 安装 `difyctl` CLI、Agent Skill 与版本核验
 
-确保 `difyctl` 已配置在系统 `PATH` 中，在终端直接执行版本核验（确认客户端与目标服务端同处于 `1.20.0` 基线）：
+1. **安装 `difyctl` CLI（按客户端系统二选一）**
+
+   `difyctl` 以独立可执行二进制形式随 `langgenius/dify` GitHub Releases 发布。为与本教程 **Dify Community v1.20.0** 基线严格匹配，推荐通过 `DIFY_VERSION` 固定版本（不传则安装最新稳定版）：
+
+   - **macOS / Linux（`sh`）**：默认安装至 `$HOME/.local/bin/difyctl`（可通过 `DIFYCTL_INSTALL_DIR` 或 `DIFYCTL_PREFIX` 自定义目录）：
+
+   ```bash
+   # 安装最新稳定版
+   curl -fsSL https://raw.githubusercontent.com/langgenius/dify/main/cli/scripts/install-cli.sh | sh
+
+   # 固定匹配 Dify v1.20.0 服务端版本（推荐）
+   curl -fsSL https://raw.githubusercontent.com/langgenius/dify/main/cli/scripts/install-cli.sh | DIFY_VERSION=1.20.0 sh
+   ```
+
+   - **Windows（PowerShell）**：默认安装至 `%LOCALAPPDATA%\difyctl\bin\difyctl.exe`（若该目录尚不在 `PATH` 中，按安装脚本结尾输出的提示将其加入用户 `PATH` 并重开终端）：
+
+   ```powershell
+   # 安装最新稳定版
+   irm https://raw.githubusercontent.com/langgenius/dify/main/cli/scripts/install.ps1 | iex
+
+   # 固定匹配 Dify v1.20.0 服务端版本（推荐）
+   $env:DIFY_VERSION = "1.20.0"
+   irm https://raw.githubusercontent.com/langgenius/dify/main/cli/scripts/install.ps1 | iex
+   ```
+
+   > [!TIP]
+   > 若处于 CI 或共享出口 IP 环境触发 GitHub API 未认证限流（60 次/小时），在执行安装脚本前设置环境变量 `GITHUB_TOKEN`（或 `GH_TOKEN`）即可将限额提升至 5,000 次/小时。
+
+2. **安装 `difyctl` Agent Skill（供 AI Coding Agent 发现命令树）**
+
+   `difyctl` v2 二进制内直接打包了官方 `difyctl` Skill（对应 `langgenius/dify` 仓库的 `skills/difyctl/`）。安装或升级 `difyctl` 后，将其写入你所用 Agent 的 Skills 根目录即可（支持离线执行，重复运行会自动刷新 `difyctl/` 子目录）：
+
+   ```bash
+   # 方式一（推荐）：使用内置命令离线写入通用或目标 Agent 技能根目录
+   # 跨 Agent 通用规范目录（用户级全局 ~/.agents/skills 或当前项目级 ./.agents/skills）
+   difyctl install skills ~/.agents/skills
+   difyctl install skills ./.agents/skills
+
+   # 各工具专属全局技能目录示例
+   difyctl install skills ~/.claude/skills          # Claude Code
+   difyctl install skills ~/.codex/skills           # Codex
+   difyctl install skills ~/.gemini/config/skills   # Antigravity（PowerShell 可用 "$env:USERPROFILE\.gemini\config\skills"）
+
+   # 方式二：也可通过 Vercel skills CLI 从 GitHub 官方仓库安装（务必指定 --skill difyctl）
+   npx skills add langgenius/dify --skill difyctl -g
+   ```
+
+3. **版本与运行态核验**
+
+   确认 `difyctl` 已在系统 `PATH` 中后，执行版本核验（未登录时仅输出 `client` 字段；完成 `4.2` 节登录后再次运行，将同时返回 `server` 版本与 `edition`）：
 
 ```bash
 difyctl version --json
 ```
 
-实测返回结构如下：
+实测登录后的返回结构如下：
 
 ```json
 {

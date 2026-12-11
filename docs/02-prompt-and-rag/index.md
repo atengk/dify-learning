@@ -22,6 +22,7 @@ next:
 
 - **学习目标**：掌握系统提示词与变量注入设计规范；厘清高质量与经济索引、通用分段与父子分段的召回差异；能够构建可复用的 Knowledge Pipeline 处理流；熟练调优向量检索 + 全文检索权重、Score 阈值、Rerank 重排、元数据过滤及多知识库问题重写（Query Rewrite）。
 - **前置门槛**：建议先完成 [Stage 1 导读](../01-foundations/index.md) 中的本地部署与 LLM / Embedding / Rerank 模型接入。
+- **实验语料初始化**：Stage 2 全阶段共用 `examples/rag-corpus` 提供的“星云智算 / NebulaOps”脱敏企业语料（含 4 组 `dify-learning-s2-kb-*` 隔离知识库）；进入 [第 1 篇实战](./01-structured-prompt-and-variables.md) 的 `4.1` 节即可按步骤完成一键幂等建库。
 - **课程参考**：整体课程设计约束详见 [架构与五阶段课程规划蓝图](../guide/dify-learning-blueprint.md)。
 
 ---
