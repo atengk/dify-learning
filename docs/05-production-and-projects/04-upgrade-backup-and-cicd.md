@@ -5,7 +5,9 @@ order: 4
 prev:
   text: 平台生产运维：高可用加固与 Qdrant / pgvector 调优
   link: /05-production-and-projects/03-production-ha-and-vector-tuning
-next: false
+next:
+  text: 【项目实战一】企业私有知识库智能客服系统
+  link: /05-production-and-projects/05-enterprise-kb-customer-support
 ---
 
 # Dify 版本升级、数据备份恢复与 `difyctl` CI/CD 迁移
