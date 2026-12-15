@@ -113,10 +113,10 @@ const categories: ShortcutCategory[] = [
       },
       {
         keys: ['Click'],
-        label: '图片 Medium 级平滑灯箱',
-        labelEn: 'Image Zoom Lightbox',
-        description: '点击正文图片进入沉浸式缩放视图',
-        descriptionEn: 'Click images to inspect details in lightbox',
+        label: '高清交互图片灯箱',
+        labelEn: 'Interactive Image Lightbox',
+        description: '点击正文图片进入高清视图，支持 1:1 切换、滚轮缩放、拖拽、旋转与切图',
+        descriptionEn: 'Inspect images with 1:1 pixel toggle, wheel zoom, pan, rotate & gallery',
       },
       {
         keys: ['Hover'],

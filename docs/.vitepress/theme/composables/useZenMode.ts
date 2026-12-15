@@ -69,7 +69,7 @@ export function useZenMode() {
 
       // 3. 判断 Escape 键退出专注模式（仅在当前实际处于专注生效态且无活动遮罩时响应，首页挂起期间按 Esc 不冲掉偏好）
       if (event.key === 'Escape' && isEffectiveZenMode.value) {
-        const hasOverlay = document.querySelector('.command-palette-mask, .vp-shortcuts-overlay, .medium-zoom-overlay') !== null
+        const hasOverlay = document.querySelector('.command-palette-mask, .vp-shortcuts-overlay, .vp-lightbox-overlay') !== null
         if (!hasOverlay) {
           event.preventDefault()
           applyZenMode(false)

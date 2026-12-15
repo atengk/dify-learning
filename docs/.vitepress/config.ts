@@ -32,7 +32,7 @@ const zenithConfig = {
   // 2. 旗舰体验特性（做成开关，默认开启）
   commandPalette: true,     // 全局快捷命令中心浮层 (<VpCommandPalette>)：默认开启
   blog: true,               // 博客系统与顶栏导航入口：默认开启
-  mediumZoom: true,         // 正文插图平滑点击放大灯箱：默认开启
+  imageLightbox: true,      // 正文插图高清交互灯箱：默认开启（向下兼容 mediumZoom）
   readingMetrics: true,     // 阅读认知指标（字数与预计耗时 DocMeta）：默认开启
   readingProgressBar: true, // 页面顶部流光阅读进度条 (<ReadingProgressBar>)：默认开启
   linkPreview: true,        // 站内内链卡片悬浮预览 (<VpLinkPreview>)：默认开启

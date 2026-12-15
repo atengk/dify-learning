@@ -90,21 +90,14 @@ body, h1, h2, h3, h4, h5, h6, p, li {
   }
 }
 
-/* Medium-zoom 插图点击灯箱层级与视觉增强 */
-.medium-zoom-overlay {
-  z-index: 100 !important;
-  backdrop-filter: blur(4px);
-}
-
-.medium-zoom-image--opened {
-  z-index: 101 !important;
-  border-radius: 6px;
-  box-shadow: 0 20px 40px rgba(0, 0, 0, 0.25);
-}
-
+/* 正文插图清晰渲染与高清灯箱交互光标 */
 .vp-doc img {
-  cursor: zoom-in;
   border-radius: 6px;
+  image-rendering: auto;
+}
+
+.vp-doc img.vp-zoomable {
+  cursor: zoom-in;
 }
 
 .vp-doc img.no-zoom,

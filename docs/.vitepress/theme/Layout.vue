@@ -22,7 +22,8 @@ import VpPwaStatus from './components/VpPwaStatus.vue'
 import VpShortcutsModal from './components/VpShortcutsModal.vue'
 import VpContributors from './components/VpContributors.vue'
 import VpZenHoverBar from './components/VpZenHoverBar.vue'
-import { useMediumZoom } from './composables/useMediumZoom'
+import VpImageLightbox from './components/VpImageLightbox.vue'
+import { useImageLightbox } from './composables/useImageLightbox'
 import { useCodeFolding } from './composables/useCodeFolding'
 import { useThemePalette } from './composables/useThemePalette'
 import { useKeyboardShortcuts } from './composables/useKeyboardShortcuts'
@@ -120,9 +121,15 @@ const showPwaStatus = computed(() => {
   return resolveFeatureSwitch('pwaStatus', false)
 })
 
-// 14. 正文图片平滑缩放灯箱（默认 true）
-const enableMediumZoom = computed(() => {
-  return resolveFeatureSwitch('mediumZoom', true)
+// 14. 正文高清交互图片灯箱（默认 true，向下兼容旧 mediumZoom 配置键）
+const enableImageLightbox = computed(() => {
+  if (frontmatter.value.imageLightbox !== undefined) {
+    return Boolean(frontmatter.value.imageLightbox)
+  }
+  if (frontmatter.value.mediumZoom !== undefined) {
+    return Boolean(frontmatter.value.mediumZoom)
+  }
+  return theme.value.zenith?.imageLightbox ?? theme.value.zenith?.mediumZoom ?? true
 })
 
 // 15. 沉浸式专注阅读顶部智能感应胶囊（默认 true）
@@ -131,10 +138,8 @@ const showZenHoverBar = computed(() => {
   return resolveFeatureSwitch('zenMode', true)
 })
 
-// 挂载正文图片平滑缩放灯箱
-if (enableMediumZoom.value) {
-  useMediumZoom()
-}
+// 挂载正文高清交互图片灯箱
+useImageLightbox(enableImageLightbox)
 
 // 挂载超长代码块智能折叠
 if (enableCodeFolding.value) {
@@ -187,6 +192,7 @@ if (showKeyboardShortcuts.value) {
       <VpPwaStatus v-if="showPwaStatus" />
       <VpShortcutsModal v-if="showKeyboardShortcuts" />
       <VpZenHoverBar v-if="showZenHoverBar" />
+      <VpImageLightbox v-if="enableImageLightbox" />
     </template>
 
   </Layout>

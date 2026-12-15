@@ -27,7 +27,7 @@
 
 ### 1.3 可插拔功能开关矩阵 (Pluggable Feature Switch Matrix)
 全站进阶特性统一在 `docs/.vitepress/config.ts` 中的 `themeConfig.zenith` 进行强类型集中管控：
-- **已启用的核心与增强特性**：`themePicker`（顶栏主题强调色盘选择器）、`blog`（学习随笔专栏）、`commandPalette`（`Ctrl/⌘ + K` 全局命令中心）、`mediumZoom`、`readingMetrics`、`readingProgressBar`、`linkPreview`、`keyboardShortcuts`、`codeFolding`、`zenMode`；
+- **已启用的核心与增强特性**：`themePicker`（顶栏主题强调色盘选择器）、`blog`（学习随笔专栏）、`commandPalette`（`Ctrl/⌘ + K` 全局命令中心）、`imageLightbox`、`readingMetrics`、`readingProgressBar`、`linkPreview`、`keyboardShortcuts`、`codeFolding`、`zenMode`；
 - **按需静默特性（默认 `false`）**：`i18n`、`versionSwitcher`、`helpful`、`zenModeToggle`、`contributors`、`banner`、`pwaStatus`；
 - **单页 Frontmatter 绝对覆盖**：任意 Markdown 可通过 `helpful: true` 或 `readingMetrics: false` 进行局部覆盖。首页（`layout: home`）强制跳过正文增强组件。
 
